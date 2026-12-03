@@ -160,12 +160,7 @@ def get_all_jobs(
     else:
         experiment_numbers = get_experiments_for_user_number(user_number)
         specification = specification.by_experiment_numbers(
-            experiment_numbers,
-            limit=limit,
-            offset=offset,
-            order_by=order_by,
-            order_direction=order_direction,
-            fast_start_owner=user_number if include_fast_start_jobs else None,
+            experiment_numbers, limit=limit, offset=offset, order_by=order_by, order_direction=order_direction
         )
     spec: Specification[Job] = specification
     if filters:
@@ -245,10 +240,7 @@ def count_jobs(
     if user_number is None:
         spec = JobSpecification().all(include_without_run=include_fast_start_jobs)
     else:
-        spec = JobSpecification().by_experiment_numbers(
-            get_experiments_for_user_number(user_number),
-            fast_start_owner=user_number if include_fast_start_jobs else None,
-        )
+        spec = JobSpecification().by_experiment_numbers(get_experiments_for_user_number(user_number))
     if filters:
         spec = apply_filters_to_spec(filters, spec)
     if not include_fast_start_jobs:

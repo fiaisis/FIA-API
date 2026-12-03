@@ -139,13 +139,12 @@ def test_job_count_matches_paginated_frontend_list_for_each_user(mock_verify, mo
 
         try:
             for path in ("/jobs", f"/instrument/{instrument_name}/jobs"):
-                for headers, as_user, expected in (
-                    (STAFF_HEADER, False, [third, second, first]),
-                    (USER_HEADER, False, [third, first]),
-                    (second_user_header, False, [second]),
-                    (STAFF_HEADER, True, [third, first]),
+                for headers, expected in (
+                    (STAFF_HEADER, [third, second, first]),
+                    (USER_HEADER, [third, first]),
+                    (second_user_header, [second]),
                 ):
-                    params = {"filters": filters, "as_user": str(as_user).lower()}
+                    params = {"filters": filters}
                     count = client.get(f"{path}/count", params=params, headers=headers)
                     assert count.status_code == HTTPStatus.OK
                     assert count.json() == {"count": len(expected)}

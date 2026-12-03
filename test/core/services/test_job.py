@@ -152,9 +152,7 @@ def test_count_jobs_limits_results_to_user_experiments(mock_spec_class, mock_rep
     count_jobs(Mock(), include_fast_start_jobs=True, user_number=1234)
 
     mock_get_experiments.assert_called_once_with(1234)
-    mock_repo.return_value.count.assert_called_once_with(
-        mock_spec_class.return_value.by_experiment_numbers([12345], fast_start_owner=1234)
-    )
+    mock_repo.return_value.count.assert_called_once_with(mock_spec_class.return_value.by_experiment_numbers([12345]))
 
 
 @pytest.mark.parametrize("list_runners", [list_mantid_runners, list_mantidimaging_runners])
@@ -272,7 +270,7 @@ def test_get_all_jobs_with_user_having_access(mock_get_experiments, mock_spec_cl
     get_all_jobs(mock_session, user_number=1234, limit=5, offset=0, order_by="start", order_direction="desc")
     mock_get_experiments.assert_called_once_with(1234)
     spec.by_experiment_numbers.assert_called_once_with(
-        [123, 456], limit=5, offset=0, order_by="start", order_direction="desc", fast_start_owner=None
+        [123, 456], limit=5, offset=0, order_by="start", order_direction="desc"
     )
     mock_repo_instance.find.assert_called_once_with(spec.by_experiment_numbers())
 
@@ -291,7 +289,7 @@ def test_get_all_jobs_with_user_no_access(mock_get_experiments, mock_spec_class,
     jobs = get_all_jobs(mock_session, user_number=9876)
     mock_get_experiments.assert_called_once_with(9876)
     spec.by_experiment_numbers.assert_called_once_with(
-        [], order_by="start", order_direction="desc", limit=100, offset=0, fast_start_owner=None
+        [], order_by="start", order_direction="desc", limit=100, offset=0
     )
     mock_repo_instance.find.assert_called_once_with(spec.by_experiment_numbers())
     assert jobs == []

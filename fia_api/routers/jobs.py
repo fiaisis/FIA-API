@@ -60,7 +60,7 @@ def _jobs_cache_key(scope: str, payload: dict[str, Any]) -> str:
 
 def _job_visibility_user_number(
     credentials: HTTPAuthorizationCredentials,
-    as_user: bool,
+    as_user: bool = False,
 ) -> int | None:
     user = get_user_from_token(credentials.credentials)
     return user.user_number if as_user or user.role != "staff" else None
@@ -229,7 +229,6 @@ async def count_jobs_for_instrument(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(jwt_api_security)],
     filters: Annotated[str | None, Query(description="json string of filters")] = None,
     include_fast_start_jobs: bool = False,
-    as_user: bool = False,
 ) -> CountResponse:
     """
     Count jobs for a given instrument.
@@ -237,12 +236,11 @@ async def count_jobs_for_instrument(
     :param instrument: the name of the instrument
     :param filters: json string of filters
     :param include_fast_start_jobs: bool
-    :param as_user: Limit staff requests to jobs visible to the authenticated user.
     :return: CountResponse containing the count
     """
     instrument = instrument.upper()
     parsed_filters = json.loads(filters) if filters else None
-    user_number = _job_visibility_user_number(credentials, as_user)
+    user_number = _job_visibility_user_number(credentials)
 
     cache_key = None
     if JOB_COUNT_CACHE_TTL_SECONDS > 0:
@@ -337,11 +335,10 @@ async def count_all_jobs(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(jwt_api_security)],
     filters: Annotated[str | None, Query(description="json string of filters")] = None,
     include_fast_start_jobs: bool = False,
-    as_user: bool = False,
 ) -> CountResponse:
     """Count jobs matching the supplied filters and the caller's visibility."""
     parsed_filters = json.loads(filters) if filters else None
-    user_number = _job_visibility_user_number(credentials, as_user)
+    user_number = _job_visibility_user_number(credentials)
 
     cache_key = None
     if JOB_COUNT_CACHE_TTL_SECONDS > 0:
