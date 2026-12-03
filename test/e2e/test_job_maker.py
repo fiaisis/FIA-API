@@ -124,6 +124,45 @@ def _make_job_with_run(instrument_name: str, filename: str, run_start: datetime)
         return job.id, experiment_number
 
 
+@patch("fia_api.core.auth.tokens.requests.post")
+@patch("fia_api.routers.job_creation.get_experiments_for_user_number")
+def test_rerun_from_editor_checks_experiment_and_returns_queued_id(mock_experiments, mock_verify, producer_channel):
+    job_id, experiment_number = _make_job_with_run("MARI", "MAR12345.nxs", datetime.now(UTC))
+    mock_verify.return_value.status_code = HTTPStatus.OK
+    payload = {
+        "job_id": job_id,
+        "runner_image": "ghcr.io/fiaisis/mantid:example",
+        "script": 'print("edited script")\n',
+    }
+    mock_experiments.return_value = []
+    denied = client.post("/job/rerun", json=payload, headers=USER_HEADER)
+    assert denied.status_code == HTTPStatus.FORBIDDEN
+    assert consume_all_messages(producer_channel) == []
+
+    mock_experiments.return_value = [experiment_number]
+    response = client.post("/job/rerun", json=payload, headers=USER_HEADER)
+    assert response.status_code == HTTPStatus.OK
+    new_job_id = response.json()
+    with SESSION() as session:
+        job = session.get(Job, new_job_id)
+        assert job is not None
+        assert job.job_type == JobType.RERUN
+        assert job.script is not None
+        assert job.script.script == payload["script"]
+    assert consume_all_messages(producer_channel) == [
+        {
+            "job_id": new_job_id,
+            "job_type": "rerun",
+            "instrument": "MARI",
+            "rb_number": experiment_number,
+            "filename": "MAR12345",
+            "runner_image": payload["runner_image"],
+            "script": payload["script"],
+            "additional_values": {},
+        }
+    ]
+
+
 @patch("fia_api.core.job_maker.BlockingConnection")
 def test_post_resubmit_job_success(mock_blocking_connection, monkeypatch, tmp_path):
     """A non-IMAT resubmit resolves the bare filename to its full archive path and publishes that."""

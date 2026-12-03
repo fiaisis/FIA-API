@@ -15,7 +15,7 @@ from typing import Literal
 from sqlalchemy import and_, or_
 
 from fia_api.core.auth.experiments import get_experiments_for_user_number
-from fia_api.core.models import Instrument, Job, JobOwner, Run
+from fia_api.core.models import Instrument, Job, JobOwner, JobType, Run
 from fia_api.core.specifications.base import Specification, apply_ordering, paginate
 
 JobOrderField = Literal["start", "end", "state", "id", "outputs"]
@@ -78,10 +78,13 @@ class JobSpecification(Specification[Job]):
         offset: int | None = None,
         order_by: JointRunJobOrderField = "id",
         order_direction: Literal["asc", "desc"] = "desc",
+        *,
+        fast_start_owner: int | None = None,
     ) -> JobSpecification:
         """
         Filter jobs by the given experiment numbers and applies ordering, limit, and offset to the query
         :param experiment_numbers: The experiment numbers linked to the jobs
+        :param fast_start_owner: Include fast-start jobs owned by this user, including jobs without a run.
         :param limit: The maximum number of jobs to return. None indicates no limit.
         :param offset: The number of jobs to skip before starting to return the results. None for no offset.
         :param order_by: The attribute to order the jobs by. Can be attributes of Job or Run entities.
@@ -89,13 +92,17 @@ class JobSpecification(Specification[Job]):
         descending.
         :return: An instance of JobSpecification with the applied filters and ordering.
         """
-        self.value = (
-            self.value.join(Run, onclause=Job.run)
-            .join(JobOwner, onclause=Run.owner)
-            .where(JobOwner.experiment_number.in_(experiment_numbers))
-        )
-
-        self._apply_ordering(order_by, order_direction)
+        if fast_start_owner is None:
+            self.all(order_by=order_by, order_direction=order_direction)
+            self.value = self.value.where(JobOwner.experiment_number.in_(experiment_numbers))
+        else:
+            self.all(order_by=order_by, order_direction=order_direction, include_without_run=True)
+            self.value = self.value.where(
+                or_(
+                    JobOwner.experiment_number.in_(experiment_numbers),
+                    and_(Job.job_type == JobType.FAST_START, Job.owner.has(user_number=fast_start_owner)),
+                )
+            )
 
         return self
 

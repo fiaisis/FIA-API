@@ -1,13 +1,19 @@
 """Cache behavior tests for jobs endpoints."""
 
+import json
+from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from unittest.mock import patch
+from uuid import uuid4
 
+import jwt
 from starlette.testclient import TestClient
 
+from fia_api.core.models import Instrument, Job, JobOwner, JobType, Run, State
+from fia_api.core.repositories import SESSION
 from fia_api.fia_api import app
 
-from .constants import STAFF_HEADER
+from .constants import STAFF_HEADER, USER_HEADER
 
 client = TestClient(app)
 
@@ -75,3 +81,88 @@ def test_jobs_count_by_instrument_cache_hit_returns_cached_payload(mock_cache_ge
     assert response.status_code == HTTPStatus.OK
     assert response.json() == cached_payload
     mock_count_jobs.assert_not_called()
+
+
+@patch("fia_api.routers.jobs.JOB_COUNT_CACHE_TTL_SECONDS", 60)
+@patch("fia_api.core.auth.tokens.requests.post")
+def test_job_count_matches_paginated_frontend_list_for_each_user(mock_verify, monkeypatch):
+    mock_verify.return_value.status_code = HTTPStatus.OK
+    second_token = jwt.encode({"usernumber": 5678, "role": "user"}, "local-test-key-for-pagination-00")
+    second_user_header = {"Authorization": f"Bearer {second_token}"}
+    instrument_name = uuid4().hex.upper()
+    filters = json.dumps({"instrument_in": [instrument_name], "job_state_in": ["SUCCESSFUL"]})
+
+    with SESSION() as session:
+        instrument = Instrument(instrument_name=instrument_name)
+        other_instrument = Instrument(instrument_name=f"{instrument_name}_OTHER")
+        owners = [JobOwner(experiment_number=1_000_000_001), JobOwner(experiment_number=1_000_000_002)]
+        jobs = []
+        for index, (owner, run_instrument) in enumerate(
+            [(owners[0], instrument), (owners[1], instrument), (owners[0], instrument), (owners[0], other_instrument)]
+        ):
+            started = datetime(2025, 1, 1, tzinfo=UTC) + timedelta(days=index)
+            run = Run(
+                filename=f"run-{index}.nxs",
+                title="Pagination fixture",
+                users="",
+                owner=owner,
+                instrument=run_instrument,
+                run_start=started,
+                run_end=started,
+                good_frames=1,
+                raw_frames=1,
+            )
+            jobs.append(
+                Job(
+                    run=run,
+                    owner=owner,
+                    instrument=run_instrument,
+                    state=State.SUCCESSFUL,
+                    inputs={},
+                    job_type=JobType.AUTOREDUCTION,
+                )
+            )
+        session.add_all(jobs)
+        session.commit()
+        first, second, third = [job.id for job in jobs[:3]]
+        experiments = {1234: [owners[0].experiment_number], 5678: [owners[1].experiment_number]}
+        for module in ("core.services.job", "core.specifications.job"):
+            monkeypatch.setattr(f"fia_api.{module}.get_experiments_for_user_number", experiments.__getitem__)
+
+        try:
+            for path in ("/jobs", f"/instrument/{instrument_name}/jobs"):
+                for headers, as_user, expected in (
+                    (STAFF_HEADER, False, [third, second, first]),
+                    (USER_HEADER, False, [third, first]),
+                    (second_user_header, False, [second]),
+                    (STAFF_HEADER, True, [third, first]),
+                ):
+                    params = {"filters": filters, "as_user": str(as_user).lower()}
+                    count = client.get(f"{path}/count", params=params, headers=headers)
+                    assert count.status_code == HTTPStatus.OK
+                    assert count.json() == {"count": len(expected)}
+                    for offset in range(len(expected) + 1):
+                        page = client.get(
+                            path,
+                            headers=headers,
+                            params={
+                                **params,
+                                "limit": 1,
+                                "offset": offset,
+                                "include_run": "true",
+                                "order_by": "run_start",
+                                "order_direction": "desc",
+                            },
+                        )
+                        assert page.status_code == HTTPStatus.OK
+                        assert [job["id"] for job in page.json()] == expected[offset : offset + 1]
+                        assert all(job["run"]["filename"].endswith(".nxs") for job in page.json())
+        finally:
+            for job in jobs:
+                session.delete(job.run)
+                session.delete(job)
+            for owner in owners:
+                session.delete(owner)
+            session.delete(instrument)
+            session.delete(other_instrument)
+            session.commit()

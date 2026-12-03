@@ -4,15 +4,18 @@ e2e for live data script fetching/editing
 
 import asyncio
 import json
+from contextlib import aclosing
 from http import HTTPStatus
 from unittest.mock import MagicMock, patch
+from uuid import uuid4
 
+import pytest
 from starlette.testclient import TestClient
 
-from fia_api.core.cache import get_valkey_client
+from fia_api.core.cache import get_valkey_client, log_stream_generator
 from fia_api.fia_api import app
 
-from .constants import API_KEY_HEADER, USER_HEADER
+from .constants import API_KEY_HEADER, STAFF_HEADER, USER_HEADER
 
 client = TestClient(app)
 
@@ -22,13 +25,17 @@ def test_live_data_script_updating_and_fetching(mock_post, faker):
     mock_post.return_value.status_code = HTTPStatus.OK
     script_line_1 = faker.text()
     script_line_2 = faker.text()
-    expected_script = f"{script_line_1}\n{script_line_2}"
-    client.put("/live-data/test/script", json={"value": expected_script}, headers=API_KEY_HEADER)
-    response = client.get("/live-data/test/script", headers=API_KEY_HEADER)
-    assert response.status_code == HTTPStatus.OK
-    assert response.json() == expected_script
-    # Revert
-    client.put("/live-data/test/script", json={"value": "Reverted"}, headers=API_KEY_HEADER)
+    expected_script = f"{script_line_1}\n{script_line_2}\n"
+    endpoint = "/live-data/test/script"
+    original_script = client.get(endpoint).json()
+    try:
+        update = client.put(endpoint, json={"value": expected_script}, headers=STAFF_HEADER)
+        assert update.status_code == HTTPStatus.OK
+        response = client.get(endpoint)
+        assert response.status_code == HTTPStatus.OK
+        assert response.json() == expected_script
+    finally:
+        client.put(endpoint, json={"value": original_script}, headers=STAFF_HEADER)
 
 
 @patch("fia_api.core.auth.tokens.requests.post")
@@ -43,50 +50,38 @@ def test_stream_logs_unauthorized():
     assert response.status_code == HTTPStatus.UNAUTHORIZED
 
 
-def test_stream_logs_success():
+@pytest.mark.parametrize("resume", [False, True])
+def test_stream_logs_success(resume):
     """
     Test streaming logs using the real Valkey instance in CI,
     but forcefully stopping the loop to prevent TestClient hangs.
     """
     real_valkey_client = get_valkey_client()
-    instrument = "test"
+    instrument = uuid4().hex
     stream_key = f"{instrument}_live_data_processor_logs"
 
-    real_valkey_client.delete(stream_key)
-
-    # Seed a test message
+    params = {}
+    if resume:
+        previous_id = real_valkey_client.xadd(stream_key, {"msg": "Previous log", "level": "WARNING"})
+        params["since"] = previous_id.decode() if isinstance(previous_id, bytes) else previous_id
     test_message = {"msg": "E2E integration test log", "level": "INFO"}
-    real_valkey_client.xadd(stream_key, test_message)
+    expected_id = real_valkey_client.xadd(stream_key, test_message)
 
-    real_xread = real_valkey_client.xread
+    async def read_first_event(instrument_name, since):
+        async with aclosing(log_stream_generator(instrument_name, since)) as stream:
+            yield await anext(stream)
 
-    call_count = 0
-
-    def xread_side_effect(*args, **kwargs):
-        nonlocal call_count
-        call_count += 1
-        if call_count == 1:
-            # First loop: Execute the REAL database call
-            return real_xread(*args, **kwargs)
-        # Second loop: Kill the generator cleanly
-        raise asyncio.CancelledError("Force kill to prevent TestClient hang")
-
-    with (
-        patch.object(real_valkey_client, "xread", side_effect=xread_side_effect),
-        patch("fia_api.core.cache.get_valkey_client", return_value=real_valkey_client),
-        client.stream("GET", f"/live-data/{instrument}/logs", headers=API_KEY_HEADER) as response,
-    ):
-        assert response.status_code == HTTPStatus.OK
-
-        for line in response.iter_lines():
-            if line and line.startswith("data: "):
-                payload = json.loads(line[6:])
-
-                # Verify we retrieved the real seeded message from Valkey
-                assert payload["msg"] == test_message["msg"]
-                assert payload["level"] == test_message["level"]
-
-                break
+    try:
+        with (
+            patch("fia_api.routers.live_data.log_stream_generator", read_first_event),
+            client.stream("GET", f"/live-data/{instrument}/logs", headers=API_KEY_HEADER, params=params) as response,
+        ):
+            assert response.status_code == HTTPStatus.OK
+            expected_id = expected_id.decode() if isinstance(expected_id, bytes) else expected_id
+            events = [json.loads(line[6:]) for line in response.iter_lines() if line.startswith("data: ")]
+            assert events == [{**test_message, "valkey_id": expected_id}]
+    finally:
+        real_valkey_client.delete(stream_key)
 
 
 @patch("fia_api.core.cache.get_valkey_client")  # Adjust path as needed

@@ -17,8 +17,9 @@ def mock_blocking_connection():
 
 
 @patch("requests.post")
+@patch("fia_api.core.services.job.get_experiments_for_user_number", return_value=[])
 @pytest.mark.usefixtures("mock_blocking_connection")
-def test_fast_start_job_lifecycle(mock_post):
+def test_fast_start_job_lifecycle(mock_experiments, mock_post):
     client = TestClient(app)
     """
     Test the lifecycle of a fast start job:
@@ -66,7 +67,7 @@ def test_fast_start_job_lifecycle(mock_post):
     latest_fast_start_response = client.get(
         "/jobs?include_fast_start_jobs=true&order_by=id&order_direction=desc&limit=1"
         '&filters={"job_type_in": ["FAST_START"]}',
-        headers=STAFF_HEADER,
+        headers=headers,
     )
     assert latest_fast_start_response.status_code == HTTPStatus.OK
     assert latest_fast_start_response.json()[0]["id"] == job_id
