@@ -237,7 +237,7 @@ paths mentioned in `README.md`/`fia_api/core/utility.py` (e.g. `/archive`, `/ima
 paths used by the deployed service/mounts, not necessarily local dev machine paths — don't assume
 they exist locally, especially on Windows.
 
-The pull request workflow `container-smoke.yml` builds `container/Dockerfile`, starts the
+The pull request workflow `container-build-and-run-test.yml` builds `container/Dockerfile`, starts the
 image with its default command, and checks `/healthz` and `/ready` against a PostgreSQL service.
 
 ## Kubernetes commands

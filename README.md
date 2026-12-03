@@ -59,7 +59,7 @@ docker run -p 8080:80 ghcr.io/fiaisis/fia-api
 
 `GET /healthz` checks that the API is serving requests. Configure `DB_IP`, `DB_PORT`,
 `DB_USERNAME`, and `DB_PASSWORD` for a reachable PostgreSQL database named `fia` to
-use the database-backed `GET /ready` probe. The pull request container smoke test
+use the database-backed `GET /ready` probe. The pull request container build and run test
 builds the image and checks both endpoints.
 
 Refresh the base digest from `python:3.12-slim-trixie`. Dependabot resolves

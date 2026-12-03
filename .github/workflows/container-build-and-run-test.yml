@@ -1,4 +1,4 @@
-name: Container smoke test
+name: Container build and run test
 
 on: pull_request
 
