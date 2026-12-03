@@ -56,8 +56,6 @@ class JWTAPIBearer(HTTPBearer):
         if DEV_MODE:
             return HTTPAuthorizationCredentials(scheme="Bearer", credentials="foo")
         credentials: HTTPAuthorizationCredentials | None = await super().__call__(request)
-        if credentials is None and not self.auto_error:
-            return None
         try:
             token = credentials.credentials  # type: ignore # if credentials is None, it will raise here and be caught immediately
         except RuntimeError as exc:

@@ -11,7 +11,7 @@ from fia_api.core.models import Instrument, Job, JobOwner, JobType, Run
 from fia_api.fia_api import app
 from utils.db_generator import SESSION
 
-from .constants import STAFF_HEADER, TEST_JOB, TEST_RUN, USER_HEADER
+from .constants import API_KEY_HEADER, STAFF_HEADER, TEST_JOB, TEST_RUN, USER_HEADER
 
 client = TestClient(app)
 
@@ -68,7 +68,7 @@ def test_count_jobs_with_filters(mock_post):
             .where(Job.job_type != JobType.FAST_START)
         )
     mock_post.return_value.status_code = HTTPStatus.OK
-    response = client.get('/jobs/count?filters={"title":"n"}')
+    response = client.get('/jobs/count?filters={"title":"n"}', headers=API_KEY_HEADER)
     assert response.json()["count"] == expected_count
 
 
@@ -88,7 +88,7 @@ def test_count_jobs_by_instrument_with_filter(mock_post):
         )
 
     mock_post.return_value.status_code = HTTPStatus.OK
-    response = client.get('/instrument/MARI/jobs/count?filters={"title":"n"}')
+    response = client.get('/instrument/MARI/jobs/count?filters={"title":"n"}', headers=API_KEY_HEADER)
     assert response.json()["count"] == expected_count
 
 
@@ -453,7 +453,7 @@ def test_jobs_count():
     """
     with SESSION() as session:
         expected_count = session.query(Job).where(Job.job_type != JobType.FAST_START).count()
-    response = client.get("/jobs/count")
+    response = client.get("/jobs/count", headers=API_KEY_HEADER)
     assert response.status_code == HTTPStatus.OK
     assert response.json()["count"] == expected_count
 
@@ -488,7 +488,7 @@ def test_limit_offset_jobs(mock_post):
 
 def test_instrument_jobs_count():
     """Test instrument jobs count"""
-    response = client.get("/instrument/TEST/jobs/count")
+    response = client.get("/instrument/TEST/jobs/count", headers=API_KEY_HEADER)
     assert response.json()["count"] == 1
 
 

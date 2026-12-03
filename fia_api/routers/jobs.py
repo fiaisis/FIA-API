@@ -36,8 +36,6 @@ from fia_api.core.session import get_db_session
 
 JobsRouter = APIRouter(tags=["jobs"])
 jwt_api_security = JWTAPIBearer()
-# Count routes accept anonymous requests for aggregate totals and verify supplied bearer tokens.
-optional_jwt_api_security = JWTAPIBearer(auto_error=False)
 JOB_LIST_CACHE_TTL_SECONDS = int(os.environ.get("JOB_LIST_CACHE_TTL_SECONDS", "15"))
 JOB_COUNT_CACHE_TTL_SECONDS = int(os.environ.get("JOB_COUNT_CACHE_TTL_SECONDS", "15"))
 
@@ -61,11 +59,9 @@ def _jobs_cache_key(scope: str, payload: dict[str, Any]) -> str:
 
 
 def _job_visibility_user_number(
-    credentials: HTTPAuthorizationCredentials | None,
+    credentials: HTTPAuthorizationCredentials,
     as_user: bool,
 ) -> int | None:
-    if credentials is None:
-        return None
     user = get_user_from_token(credentials.credentials)
     return user.user_number if as_user or user.role != "staff" else None
 
@@ -230,7 +226,7 @@ async def get_jobs_by_instrument(  # noqa: PLR0913
 async def count_jobs_for_instrument(
     instrument: str,
     session: Annotated[Session, Depends(get_db_session)],
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(optional_jwt_api_security)],
+    credentials: Annotated[HTTPAuthorizationCredentials, Depends(jwt_api_security)],
     filters: Annotated[str | None, Query(description="json string of filters")] = None,
     include_fast_start_jobs: bool = False,
     as_user: bool = False,
@@ -338,7 +334,7 @@ async def update_job(
 @JobsRouter.get("/jobs/count", tags=["jobs"])
 async def count_all_jobs(
     session: Annotated[Session, Depends(get_db_session)],
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(optional_jwt_api_security)],
+    credentials: Annotated[HTTPAuthorizationCredentials, Depends(jwt_api_security)],
     filters: Annotated[str | None, Query(description="json string of filters")] = None,
     include_fast_start_jobs: bool = False,
     as_user: bool = False,

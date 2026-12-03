@@ -7,13 +7,14 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import jwt
+import pytest
 from starlette.testclient import TestClient
 
 from fia_api.core.models import Instrument, Job, JobOwner, JobType, Run, State
 from fia_api.core.repositories import SESSION
 from fia_api.fia_api import app
 
-from .constants import STAFF_HEADER, USER_HEADER
+from .constants import API_KEY_HEADER, STAFF_HEADER, USER_HEADER
 
 client = TestClient(app)
 
@@ -62,7 +63,7 @@ def test_jobs_count_cache_hit_returns_cached_payload(mock_cache_get, mock_count_
     cached_payload = {"count": 42}
     mock_cache_get.return_value = cached_payload
 
-    response = client.get("/jobs/count")
+    response = client.get("/jobs/count", headers=API_KEY_HEADER)
 
     assert response.status_code == HTTPStatus.OK
     assert response.json() == cached_payload
@@ -76,11 +77,18 @@ def test_jobs_count_by_instrument_cache_hit_returns_cached_payload(mock_cache_ge
     cached_payload = {"count": 7}
     mock_cache_get.return_value = cached_payload
 
-    response = client.get("/instrument/TEST/jobs/count")
+    response = client.get("/instrument/TEST/jobs/count", headers=API_KEY_HEADER)
 
     assert response.status_code == HTTPStatus.OK
     assert response.json() == cached_payload
     mock_count_jobs.assert_not_called()
+
+
+@pytest.mark.parametrize("path", ["/jobs/count", "/instrument/TEST/jobs/count"])
+def test_jobs_count_requires_authentication(path):
+    response = client.get(path)
+
+    assert response.status_code == HTTPStatus.UNAUTHORIZED
 
 
 @patch("fia_api.routers.jobs.JOB_COUNT_CACHE_TTL_SECONDS", 60)
