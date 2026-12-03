@@ -238,6 +238,7 @@ def count_jobs(
     """
     spec: Specification[Job]
     if user_number is None:
+        # Fast-start jobs are created without a run and would be dropped by the default inner join.
         spec = JobSpecification().all(include_without_run=include_fast_start_jobs)
     else:
         spec = JobSpecification().by_experiment_numbers(get_experiments_for_user_number(user_number))
