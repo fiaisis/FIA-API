@@ -208,7 +208,6 @@ def count_jobs_by_instrument(
     session: Session,
     filters: Mapping[str, Any] | None,
     include_fast_start_jobs: bool = False,
-    *,
     user_number: int | None = None,
 ) -> int:
     """
@@ -232,7 +231,6 @@ def count_jobs(
     session: Session,
     filters: Mapping[str, Any] | None = None,
     include_fast_start_jobs: bool = False,
-    *,
     user_number: int | None = None,
 ) -> int:
     """

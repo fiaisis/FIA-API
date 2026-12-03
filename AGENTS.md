@@ -63,8 +63,7 @@ that data interactively:
   - `jobcontroller`'s `job_watcher` (`../jobcontroller`) — updates job status/outputs via
     `PATCH /job/{id}`-style endpoints as jobs complete.
   - `frontend` (`../frontend`) — the FIA SciGateway plugin; lists/searches runs, jobs, and reruns
-    through this API. Job list and count requests share bearer credentials, filters, and visibility
-    options so pagination reflects the jobs the caller can see.
+    through this API.
   - `live-data` (`../live-data`) — the Live Data Processor fetches live reduction scripts via
     `GET /live-data/{instrument}/script`.
 - **Downstream callees (who/what `fia-api` calls or publishes to)**:

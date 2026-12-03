@@ -78,7 +78,6 @@ class JobSpecification(Specification[Job]):
         offset: int | None = None,
         order_by: JointRunJobOrderField = "id",
         order_direction: Literal["asc", "desc"] = "desc",
-        *,
         fast_start_owner: int | None = None,
     ) -> JobSpecification:
         """

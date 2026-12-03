@@ -36,6 +36,7 @@ from fia_api.core.session import get_db_session
 
 JobsRouter = APIRouter(tags=["jobs"])
 jwt_api_security = JWTAPIBearer()
+# Count routes accept anonymous requests for aggregate totals and verify supplied bearer tokens.
 optional_jwt_api_security = JWTAPIBearer(auto_error=False)
 JOB_LIST_CACHE_TTL_SECONDS = int(os.environ.get("JOB_LIST_CACHE_TTL_SECONDS", "15"))
 JOB_COUNT_CACHE_TTL_SECONDS = int(os.environ.get("JOB_COUNT_CACHE_TTL_SECONDS", "15"))

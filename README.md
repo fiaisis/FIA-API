@@ -65,9 +65,6 @@ docker push ghcr.io/fiaisis/fia-api -a
 Once deployed the auto generated api documentation is available at `/docs`. These can be used to inspect the API, and
 can be used to try out each endpoint, which is useful for some manual testing and verification.
 
-When paginating jobs, send the same bearer credentials, filters, `as_user`, and `include_fast_start_jobs`
-to the corresponding count endpoint. Requests without credentials still receive the aggregate count.
-
 ## Integration and end-to-end Testing
 To run the integration and e2e tests, a postgres database is expected at localhost:5432 with user: postgres 
 password:password
