@@ -58,10 +58,17 @@ def _jobs_cache_key(scope: str, payload: dict[str, Any]) -> str:
     return f"fia_api:jobs:{scope}:{digest}"
 
 
-def _job_visibility_user_number(
+def _resolve_scoped_user_number(
     credentials: HTTPAuthorizationCredentials,
     as_user: bool = False,
 ) -> int | None:
+    """
+    Resolve the user number used to scope a job query.
+
+    :param credentials: The authenticated caller's bearer credentials.
+    :param as_user: Whether to restrict a staff caller to their own job visibility.
+    :return: The caller's user number for a user-scoped query, or None for a staff-wide query.
+    """
     user = get_user_from_token(credentials.credentials)
     return user.user_number if as_user or user.role != "staff" else None
 
@@ -97,7 +104,7 @@ async def get_jobs(
     :return: List of JobResponse objects
     """
     filters = json.loads(filters) if filters else None
-    user_number = _job_visibility_user_number(credentials, as_user)
+    user_number = _resolve_scoped_user_number(credentials, as_user)
 
     cache_key = None
     if JOB_LIST_CACHE_TTL_SECONDS > 0:
@@ -177,7 +184,7 @@ async def get_jobs_by_instrument(  # noqa: PLR0913
 
     instrument = instrument.upper()
 
-    user_number = _job_visibility_user_number(credentials, as_user)
+    user_number = _resolve_scoped_user_number(credentials, as_user)
 
     cache_key = None
     if JOB_LIST_CACHE_TTL_SECONDS > 0:
@@ -240,7 +247,7 @@ async def count_jobs_for_instrument(
     """
     instrument = instrument.upper()
     parsed_filters = json.loads(filters) if filters else None
-    user_number = _job_visibility_user_number(credentials)
+    user_number = _resolve_scoped_user_number(credentials)
 
     cache_key = None
     if JOB_COUNT_CACHE_TTL_SECONDS > 0:
@@ -338,7 +345,7 @@ async def count_all_jobs(
 ) -> CountResponse:
     """Count jobs matching the supplied filters and the caller's visibility."""
     parsed_filters = json.loads(filters) if filters else None
-    user_number = _job_visibility_user_number(credentials)
+    user_number = _resolve_scoped_user_number(credentials)
 
     cache_key = None
     if JOB_COUNT_CACHE_TTL_SECONDS > 0:
