@@ -1,0 +1,81 @@
+name: Container smoke test
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        # PostgreSQL 17 Alpine
+        image: postgres@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+        env:
+          POSTGRES_DB: fia
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: smoke-test
+        options: --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d fia" --health-interval 2s --health-timeout 5s --health-retries 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build production image
+        run: docker build --file container/Dockerfile --tag fia-api:smoke .
+
+      - name: Check Python version and runtime packages
+        run: |
+          docker run --rm --entrypoint python fia-api:smoke -c '
+          import shutil
+          import sys
+
+          assert sys.version_info[:2] == (3, 12), sys.version
+          assert shutil.which("gcc") is None, "gcc is present in the runtime image"
+          assert shutil.which("pip") is None, "pip is present in the runtime image"
+          '
+
+      - name: Start the image and check liveness and readiness
+        env:
+          SERVICE_NETWORK: ${{ job.services.postgres.network }}
+        run: |
+          docker run --detach --name fia-api-smoke \
+            --network "$SERVICE_NETWORK" \
+            --publish 127.0.0.1::80 \
+            --env DB_IP=postgres \
+            --env DB_USERNAME=postgres \
+            --env DB_PASSWORD=smoke-test \
+            --env OTEL_TRACES_EXPORTER=none \
+            --env OTEL_METRICS_EXPORTER=none \
+            --env OTEL_LOGS_EXPORTER=none \
+            fia-api:smoke
+          address=$(docker port fia-api-smoke 80/tcp)
+          for attempt in {1..30}; do
+            if [[ $(docker inspect --format '{{.State.Running}}' fia-api-smoke) != true ]]; then
+              echo "FIA-API exited during startup"
+              exit 1
+            fi
+            if [[ $(curl --silent --max-time 2 --output /dev/null --write-out '%{http_code}' "http://$address/healthz") == 200 ]] &&
+               [[ $(curl --silent --max-time 2 --output /dev/null --write-out '%{http_code}' "http://$address/ready") == 200 ]]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "FIA-API failed to become live and ready after $attempt attempts"
+          exit 1
+
+      - name: Print container logs on failure
+        if: failure()
+        run: |
+          if docker container inspect fia-api-smoke > /dev/null 2>&1; then
+            docker logs fia-api-smoke
+          fi
+
+      - name: Remove smoke test container
+        if: always()
+        run: |
+          if docker container inspect fia-api-smoke > /dev/null 2>&1; then
+            docker rm --force fia-api-smoke
+          fi
