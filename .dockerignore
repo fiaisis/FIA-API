@@ -4,6 +4,8 @@ build/
 test/
 .*/
 *.md
+!README.md
+**/__pycache__/
 .*
 *.egg-info
 *.ini

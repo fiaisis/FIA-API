@@ -111,7 +111,7 @@ that data interactively:
 - **Pytest** (+ `pytest-asyncio`, `pytest-cov`, `pytest-random-order`, `pytest-env`, `Faker`, `httpx`): testing
 - **Ruff**: linting and formatting
 - **Mypy**: type checking, run with `--strict` in CI
-- **Docker**: containerization (`container/fia_api.D`)
+- **Docker**: containerization (`container/Dockerfile`)
 
 ## Repository structure
 
@@ -237,6 +237,9 @@ paths mentioned in `README.md`/`fia_api/core/utility.py` (e.g. `/archive`, `/ima
 paths used by the deployed service/mounts, not necessarily local dev machine paths — don't assume
 they exist locally, especially on Windows.
 
+The pull request workflow `container-build-and-run-test.yml` builds `container/Dockerfile`, starts the
+image with its default command, and checks `/healthz` and `/ready` against a PostgreSQL service.
+
 ## Kubernetes commands
 
 Available kubectl contexts vary per machine/operator and are not something to assume or hardcode —
@@ -335,11 +338,13 @@ the change complete:
 ## Handling Dependabot PRs
 
 Dependabot creates PRs grouped as `python-packages` (weekly) and `action-packages` (daily, GitHub
-Actions) per `.github/dependabot.yml`. When asked to handle these:
+Actions), and checks `container/Dockerfile` weekly per `.github/dependabot.yml`.
+Review digest-only Docker updates against the intended Python slim tag documented in `README.md`.
+When asked to handle these:
 
 1. **List and identify**: `gh pr list` to find open Dependabot PRs.
 2. **Review changes**: `gh pr diff <number>`, paying close attention to major version bumps in
-   `pyproject.toml`, `container/fia_api.D`, or `.github/workflows/`.
+   `pyproject.toml`, `container/Dockerfile`, or `.github/workflows/`.
 3. **Validate**:
    - Python/dependency changes: `gh pr checkout <number>`, then run the test suite and lint/type
      checks as in the PR process above.

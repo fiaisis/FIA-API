@@ -18,7 +18,8 @@ jobs:
       - name: Build Docker image
         uses: docker/build-push-action@v7
         with:
-          file: ./container/fia_api.D
+          file: ./container/Dockerfile
+          load: true
           tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/fia_api:${{ github.sha }}
 
       - name: Run Trivy vulnerability scanner
