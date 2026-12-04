@@ -142,7 +142,17 @@ def test_count_jobs_by_instrument(mock_spec_class, mock_repo):
     mock_repo.return_value = mock_repo_instance
     spec = mock_spec_class.return_value
     count_jobs_by_instrument("TEST", mock_session, filters={})
-    mock_repo_instance.count.assert_called_once_with(spec.by_instruments(["TEST"]))
+    mock_repo_instance.count.assert_called_once_with(spec.by_instruments(["TEST"], user_number=None))
+
+
+@patch("fia_api.core.services.job.get_experiments_for_user_number", return_value=[12345])
+@patch("fia_api.core.services.job.Repo")
+@patch("fia_api.core.services.job.JobSpecification")
+def test_count_jobs_limits_results_to_user_experiments(mock_spec_class, mock_repo, mock_get_experiments):
+    count_jobs(Mock(), include_fast_start_jobs=True, user_number=1234)
+
+    mock_get_experiments.assert_called_once_with(1234)
+    mock_repo.return_value.count.assert_called_once_with(mock_spec_class.return_value.by_experiment_numbers([12345]))
 
 
 @pytest.mark.parametrize("list_runners", [list_mantid_runners, list_mantidimaging_runners])

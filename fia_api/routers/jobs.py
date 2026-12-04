@@ -58,6 +58,21 @@ def _jobs_cache_key(scope: str, payload: dict[str, Any]) -> str:
     return f"fia_api:jobs:{scope}:{digest}"
 
 
+def _resolve_scoped_user_number(
+    credentials: HTTPAuthorizationCredentials,
+    as_user: bool = False,
+) -> int | None:
+    """
+    Resolve the user number used to scope a job query.
+
+    :param credentials: The authenticated caller's bearer credentials.
+    :param as_user: Whether to restrict a staff caller to their own job visibility.
+    :return: The caller's user number for a user-scoped query, or None for a staff-wide query.
+    """
+    user = get_user_from_token(credentials.credentials)
+    return user.user_number if as_user or user.role != "staff" else None
+
+
 @JobsRouter.get("/jobs", tags=["jobs"])
 async def get_jobs(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(jwt_api_security)],
@@ -88,15 +103,8 @@ async def get_jobs(
     :param include_fast_start_jobs: bool
     :return: List of JobResponse objects
     """
-    user = get_user_from_token(credentials.credentials)
     filters = json.loads(filters) if filters else None
-
-    if as_user:
-        user_number = user.user_number
-    elif user.role == "staff":
-        user_number = None
-    else:
-        user_number = user.user_number
+    user_number = _resolve_scoped_user_number(credentials, as_user)
 
     cache_key = None
     if JOB_LIST_CACHE_TTL_SECONDS > 0:
@@ -172,17 +180,11 @@ async def get_jobs_by_instrument(  # noqa: PLR0913
     :param include_fast_start_jobs: bool
     :return: List of JobResponse objects
     """
-    user = get_user_from_token(credentials.credentials)
     filters = json.loads(filters) if filters else None
 
     instrument = instrument.upper()
 
-    if as_user:
-        user_number = user.user_number
-    elif user.role == "staff":
-        user_number = None
-    else:
-        user_number = user.user_number
+    user_number = _resolve_scoped_user_number(credentials, as_user)
 
     cache_key = None
     if JOB_LIST_CACHE_TTL_SECONDS > 0:
@@ -231,6 +233,7 @@ async def get_jobs_by_instrument(  # noqa: PLR0913
 async def count_jobs_for_instrument(
     instrument: str,
     session: Annotated[Session, Depends(get_db_session)],
+    credentials: Annotated[HTTPAuthorizationCredentials, Depends(jwt_api_security)],
     filters: Annotated[str | None, Query(description="json string of filters")] = None,
     include_fast_start_jobs: bool = False,
 ) -> CountResponse:
@@ -244,6 +247,7 @@ async def count_jobs_for_instrument(
     """
     instrument = instrument.upper()
     parsed_filters = json.loads(filters) if filters else None
+    user_number = _resolve_scoped_user_number(credentials)
 
     cache_key = None
     if JOB_COUNT_CACHE_TTL_SECONDS > 0:
@@ -251,6 +255,7 @@ async def count_jobs_for_instrument(
             "count:instrument",
             {
                 "instrument": instrument,
+                "user_number": user_number,
                 "filters": parsed_filters,
                 "include_fast_start_jobs": include_fast_start_jobs,
             },
@@ -260,7 +265,11 @@ async def count_jobs_for_instrument(
             return CountResponse.model_validate(cached)
 
     count = count_jobs_by_instrument(
-        instrument, session, filters=parsed_filters, include_fast_start_jobs=include_fast_start_jobs
+        instrument,
+        session,
+        filters=parsed_filters,
+        include_fast_start_jobs=include_fast_start_jobs,
+        user_number=user_number,
     )
     payload = {"count": count}
     if cache_key:
@@ -330,26 +339,27 @@ async def update_job(
 @JobsRouter.get("/jobs/count", tags=["jobs"])
 async def count_all_jobs(
     session: Annotated[Session, Depends(get_db_session)],
+    credentials: Annotated[HTTPAuthorizationCredentials, Depends(jwt_api_security)],
     filters: Annotated[str | None, Query(description="json string of filters")] = None,
     include_fast_start_jobs: bool = False,
 ) -> CountResponse:
-    """Count all jobs
-    \f
-    :param filters: json string of filters :return:
-    CountResponse containing the count."""
+    """Count jobs matching the supplied filters and the caller's visibility."""
     parsed_filters = json.loads(filters) if filters else None
+    user_number = _resolve_scoped_user_number(credentials)
 
     cache_key = None
     if JOB_COUNT_CACHE_TTL_SECONDS > 0:
         cache_key = _jobs_cache_key(
             "count:all",
-            {"filters": parsed_filters, "include_fast_start_jobs": include_fast_start_jobs},
+            {"user_number": user_number, "filters": parsed_filters, "include_fast_start_jobs": include_fast_start_jobs},
         )
         cached = cache_get_json(cache_key)
         if isinstance(cached, dict) and "count" in cached:
             return CountResponse.model_validate(cached)
 
-    count = count_jobs(session, filters=parsed_filters, include_fast_start_jobs=include_fast_start_jobs)
+    count = count_jobs(
+        session, filters=parsed_filters, include_fast_start_jobs=include_fast_start_jobs, user_number=user_number
+    )
     payload = {"count": count}
     if cache_key:
         cache_set_json(cache_key, payload, JOB_COUNT_CACHE_TTL_SECONDS)

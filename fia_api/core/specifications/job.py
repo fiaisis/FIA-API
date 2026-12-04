@@ -92,6 +92,7 @@ class JobSpecification(Specification[Job]):
         self.value = (
             self.value.join(Run, onclause=Job.run)
             .join(JobOwner, onclause=Run.owner)
+            .join(Instrument, onclause=Run.instrument)
             .where(JobOwner.experiment_number.in_(experiment_numbers))
         )
 

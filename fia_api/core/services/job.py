@@ -203,15 +203,17 @@ def count_jobs_by_instrument(
     session: Session,
     filters: Mapping[str, Any] | None,
     include_fast_start_jobs: bool = False,
+    user_number: int | None = None,
 ) -> int:
     """
     Given an instrument name, count the jobs for that instrument
     :param instrument: Instruments to count from
     :param session: The current session of the request
+    :param user_number: Limit the count to jobs visible to this user
     :param include_fast_start_jobs: (bool) Whether to include fast start jobs
     :return: Number of jobs
     """
-    spec: Specification[Job] = JobSpecification().by_instruments(instruments=[instrument])
+    spec: Specification[Job] = JobSpecification().by_instruments(instruments=[instrument], user_number=user_number)
     if filters:
         spec = apply_filters_to_spec(filters, spec)
     if not include_fast_start_jobs:
@@ -224,17 +226,22 @@ def count_jobs(
     session: Session,
     filters: Mapping[str, Any] | None = None,
     include_fast_start_jobs: bool = False,
+    user_number: int | None = None,
 ) -> int:
     """
     Count the total number of jobs
     :param filters: Optional Mapping[str,Any] the filters to be applied
     :param session: The current session of the request
+    :param user_number: Limit the count to jobs visible to this user
     :param include_fast_start_jobs: (bool) Whether to include fast start jobs
     :return: (int) number of jobs
     """
-    spec: Specification[Job] = (
-        JobSpecification().all(include_without_run=True) if include_fast_start_jobs else JobSpecification().all()
-    )
+    spec: Specification[Job]
+    if user_number is None:
+        # Fast-start jobs are created without a run and would be dropped by the default inner join.
+        spec = JobSpecification().all(include_without_run=include_fast_start_jobs)
+    else:
+        spec = JobSpecification().by_experiment_numbers(get_experiments_for_user_number(user_number))
     if filters:
         spec = apply_filters_to_spec(filters, spec)
     if not include_fast_start_jobs:

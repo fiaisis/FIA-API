@@ -50,12 +50,12 @@ def test_fast_start_job_lifecycle(mock_post):
     assert found_llsp_call
 
     # Default should EXCLUDE fast start jobs
-    response = client.get("/jobs/count", headers=headers)
+    response = client.get("/jobs/count", headers=STAFF_HEADER)
     assert response.status_code == HTTPStatus.OK
     default_count = response.json()["count"]
 
     # Explicitly INCLUDE fast start jobs
-    response = client.get("/jobs/count?include_fast_start_jobs=true", headers=headers)
+    response = client.get("/jobs/count?include_fast_start_jobs=true", headers=STAFF_HEADER)
     assert response.status_code == HTTPStatus.OK
     included_count = response.json()["count"]
 
