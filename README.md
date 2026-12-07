@@ -17,7 +17,8 @@ The required env vars to run are:
  - FIA_API_API_KEY - This sets the api key needed to use the specification endpoints
  - DB_USERNAME - the database username - default: postgres
  - DB_PASSWORD - The database password - default: password
- - DB_IP - The database host - default: localhost:5432
+ - DB_IP - The database host - default: localhost
+ - DB_PORT - The database port - default: 5432
  - DEV_MODE - When true will disable auth - default: False
  - ARCHIVE_DIR - The base path of the instrument archive mount, used to resolve a run's filename to its
    full path (e.g. when resubmitting to the watched-files queue) - default: /archive
@@ -48,13 +49,22 @@ To run the API with no authentication for development, the DEV_MODE env var must
 Build using this command in the root of this repository:
 
 ```shell
-docker build . -f ./container/fia_api.D -t ghcr.io/fiaisis/fia-api
+docker build . -f ./container/Dockerfile -t ghcr.io/fiaisis/fia-api
 ```
 
 Run on port 8080, by binding port 80 to port 8080 with a built container:
 ```shell
 docker run -p 8080:80 ghcr.io/fiaisis/fia-api
 ```
+
+`GET /healthz` checks that the API is serving requests. Configure `DB_IP`, `DB_PORT`,
+`DB_USERNAME`, and `DB_PASSWORD` for a reachable PostgreSQL database named `fia` to
+use the database-backed `GET /ready` probe. The pull request container build and run test
+builds the image and checks both endpoints.
+
+Refresh the base digest from `python:3.12-slim-trixie`. Dependabot resolves
+digest-only references against the registry's `latest` tag, so check its Docker
+proposals against the intended slim image before merging.
 
 How to push the container to the Github container registry:
 ```shell
