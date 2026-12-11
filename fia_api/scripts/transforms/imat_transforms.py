@@ -22,6 +22,12 @@ NGEM_ENABLED = re.compile(r"""^\s*ngem\s*=\s*(?:true|["']true["'])\s*$""", re.IG
 # lines below holding the SHA the writer is fetched at, so a `startswith` test would overwrite that pin.
 VOLUME_ASSET_SWITCH = re.compile(r"^\s*volume_asset\s*=\s*(?:True|False)\s*$")
 
+# The ref the script fetches IMAT/volume_asset.py at, and the shape a git ref can have. The value comes from
+# the instrument specification and is written straight into a source line, so anything that could end the
+# string is ignored rather than escaped, and the script keeps its own known-good ref.
+VOLUME_ASSET_REF = re.compile(r'^\s*volume_asset_ref\s*=\s*["\'][^"\']*["\']\s*$')
+GIT_REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,63}")
+
 
 def script_is_ngem(script: str) -> bool:
     """
@@ -97,6 +103,13 @@ class IMATTransform(Transform):
                     lines[index] = "volume_asset = True"
                 else:
                     lines[index] = "volume_asset = False"
+                continue
+            if VOLUME_ASSET_REF.match(line) and "volume_asset_ref" in job.inputs:  # type: ignore
+                # The ref is quoted into a source line, so a value which is not a plain git ref is ignored and
+                # the script keeps its own, which is known good.
+                ref = job.inputs["volume_asset_ref"]  # type: ignore
+                if isinstance(ref, str) and GIT_REF.fullmatch(ref):
+                    lines[index] = f'volume_asset_ref = "{ref}"'
                 continue
             if line.startswith("output ="):
                 if "ngem_path" in job.inputs and not DEV_MODE:  # type: ignore

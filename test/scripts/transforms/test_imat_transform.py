@@ -315,6 +315,63 @@ def test_imat_transform_does_not_add_the_switch_to_a_script_without_it():
     assert 'volume_asset_ref = "main"' in result.splitlines()
 
 
+def test_imat_transform_keeps_the_shipped_writer_ref_without_the_input():
+    """Test a job carrying no ref leaves the ref the script ships with, which is a known-good one"""
+    assert VOLUME_ASSET_REF_LINE in apply_to(VOLUME_SCRIPT, {}).splitlines()
+
+
+@pytest.mark.parametrize(
+    "ref",
+    [
+        "ffc0794d9c050c898d9169355b579f661f8f6a2c",
+        "main",
+        "refs/tags/v1.2",
+        "feature/imat_writer_fix-1",
+    ],
+)
+def test_imat_transform_writes_the_writer_ref_from_the_job(ref):
+    """Test the specification ref reaches the script as a quoted ref, for a SHA or any legal branch name"""
+    result = apply_to(VOLUME_SCRIPT, {"volume_asset_ref": ref})
+
+    assert f'volume_asset_ref = "{ref}"' in result.splitlines()
+    assert result.count("volume_asset_ref =") == 1
+    assert "volume_asset = True" in result.splitlines()
+
+
+@pytest.mark.parametrize(
+    "ref",
+    [
+        '"; import os; #',
+        "sha with spaces",
+        "main'",
+        "",
+        "-x",
+        "x" * 65,
+    ],
+)
+def test_imat_transform_refuses_a_writer_ref_that_could_end_the_line(ref):
+    """Test a specification value which is not a plain ref leaves the shipped one alone rather than being quoted"""
+    result = apply_to(VOLUME_SCRIPT, {"volume_asset_ref": ref})
+
+    assert VOLUME_ASSET_REF_LINE in result.splitlines()
+    ast.parse(result)
+
+
+@pytest.mark.parametrize("ref", [20261210, None, True, ["main"]])
+def test_imat_transform_ignores_a_writer_ref_that_is_not_a_string(ref):
+    """Test a specification value of the wrong type cannot reach the script or raise during the transform"""
+    assert VOLUME_ASSET_REF_LINE in apply_to(VOLUME_SCRIPT, {"volume_asset_ref": ref}).splitlines()
+
+
+def test_imat_transform_writes_the_switch_and_the_ref_together():
+    """Test both preview inputs apply in one pass, since the script reads the switch and the ref as a pair"""
+    result = apply_to(VOLUME_SCRIPT, {"volume_asset": "false", "volume_asset_ref": "abc1234567"})
+
+    assert "volume_asset = False" in result.splitlines()
+    assert 'volume_asset_ref = "abc1234567"' in result.splitlines()
+    ast.parse(result)
+
+
 @pytest.mark.parametrize(
     ("ngem_run_path", "expected"),
     [
