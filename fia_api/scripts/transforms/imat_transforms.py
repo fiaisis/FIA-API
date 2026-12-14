@@ -18,6 +18,10 @@ logger = logging.getLogger(__name__)
 # spell it (`ngem = "true"`), while ignoring the `ngem = False` default the reduction ships with.
 NGEM_ENABLED = re.compile(r"""^\s*ngem\s*=\s*(?:true|["']true["'])\s*$""", re.IGNORECASE)
 
+# The 3D preview switch as `IMAT/reduce.py` ships it. The `=` is load-bearing: `volume_asset_ref` sits two
+# lines below holding the SHA the writer is fetched at, so a `startswith` test would overwrite that pin.
+VOLUME_ASSET_SWITCH = re.compile(r"^\s*volume_asset\s*=\s*(?:True|False)\s*$")
+
 
 def script_is_ngem(script: str) -> bool:
     """
@@ -85,6 +89,14 @@ class IMATTransform(Transform):
                     lines[index] = "recon = True"
                 else:
                     lines[index] = "recon = False"
+                continue
+            if VOLUME_ASSET_SWITCH.match(line) and "volume_asset" in job.inputs:  # type: ignore
+                # Unlike recon, an absent input leaves the shipped value alone: the preview is written for
+                # every reconstruction run unless a job asks otherwise.
+                if job.inputs["volume_asset"] == "true":  # type: ignore
+                    lines[index] = "volume_asset = True"
+                else:
+                    lines[index] = "volume_asset = False"
                 continue
             if line.startswith("output ="):
                 if "ngem_path" in job.inputs and not DEV_MODE:  # type: ignore

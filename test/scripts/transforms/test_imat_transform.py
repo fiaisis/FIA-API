@@ -22,6 +22,8 @@ ngem_path = "/path/to/ngem"
 ngem = False
 recon = False
 output = "/output"
+volume_asset = True
+volume_asset_ref = "ffc0794d9c050c898d9169355b579f661f8f6a2c"
 """
 
 # The nGEM parameters are assigned inside the `if ngem:` block of the real script, as are the calls which use them.
@@ -147,6 +149,7 @@ def test_imat_transform_all_inputs():
         "ngem_path": "/cycle/IMAT_2024_1/file.txt",
         "ngem": "true",
         "recon": "true",
+        "volume_asset": "false",
     }
     replacements = {
         "runno =": "runno = 99999",
@@ -154,6 +157,7 @@ def test_imat_transform_all_inputs():
         "ngem_path =": 'ngem_path = "/cycle/IMAT_2024_1/file.txt"',
         "ngem =": "ngem = True",
         "recon =": "recon = True",
+        "volume_asset =": "volume_asset = False",
         "output =": 'output = "/cycle/IMAT_24_1_nxs"',
     }
     apply_transform_and_verify(inputs, replacements, dev_mode=False)
@@ -226,6 +230,89 @@ def test_imat_transform_partial_inputs():
         "output =": 'output = "/output"',
     }
     apply_transform_and_verify(inputs, replacements)
+
+
+# The preview switch and the SHA the writer is fetched at ship two lines apart in `IMAT/reduce.py`. One is
+# a job's to change, the other is not, and the second begins with the first one's name.
+VOLUME_SCRIPT = """ngem = False
+recon = True
+output = "/output"
+
+# Write the 3D preview asset for the web viewer, for reconstruction runs.
+volume_asset = True
+
+# Ref of IMAT/volume_asset.py to fetch.
+volume_asset_ref = "ffc0794d9c050c898d9169355b579f661f8f6a2c"
+VOLUME_ASSET_URL = "https://example.invalid/{ref}/IMAT/volume_asset.py"
+"""
+
+VOLUME_ASSET_REF_LINE = 'volume_asset_ref = "ffc0794d9c050c898d9169355b579f661f8f6a2c"'
+
+
+def test_imat_transform_leaves_the_volume_asset_at_its_shipped_value():
+    """Test a job with nothing to say about the preview does not switch it off, unlike the recon flag"""
+    result = apply_to(VOLUME_SCRIPT, {})
+
+    assert "volume_asset = True" in result.splitlines()
+    assert "recon = False" in result.splitlines()
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("true", "volume_asset = True"), ("false", "volume_asset = False")],
+)
+def test_imat_transform_writes_the_volume_asset_input(value, expected):
+    """Test the job input sets the preview switch, replacing the line the script ships rather than adding one"""
+    result = apply_to(VOLUME_SCRIPT, {"volume_asset": value})
+
+    assert expected in result.splitlines()
+    assert result.count("volume_asset =") == 1
+
+
+def test_imat_transform_switches_the_preview_on_when_the_script_ships_it_off():
+    """Test the input can raise the switch as well as lower it, for a script saved with the preview off"""
+    script = VOLUME_SCRIPT.replace("volume_asset = True", "volume_asset = False")
+
+    assert "volume_asset = True" in apply_to(script, {"volume_asset": "true"}).splitlines()
+
+
+@pytest.mark.parametrize("value", ["false", "yes", "True", "TRUE", "1", ""])
+def test_imat_transform_reads_any_other_volume_asset_value_as_off(value):
+    """Test only the string true switches the preview on, which is how the recon flag already reads its input"""
+    assert "volume_asset = False" in apply_to(VOLUME_SCRIPT, {"volume_asset": value}).splitlines()
+
+
+@pytest.mark.parametrize("inputs", [{}, {"volume_asset": "true"}, {"volume_asset": "false"}])
+def test_imat_transform_never_rewrites_the_sha_the_writer_is_fetched_at(inputs):
+    """Test setting the preview switch leaves the ref beside it, and the rest of the script, untouched"""
+    result = apply_to(VOLUME_SCRIPT, inputs)
+
+    assert VOLUME_ASSET_REF_LINE in result.splitlines()
+    assert "example.invalid/{ref}/IMAT/volume_asset.py" in result
+    ast.parse(result)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "# volume_asset = True",
+        "volume_asset = bool(os.environ.get('VOLUME_ASSET'))",
+        "volume_asset_max_voxels = 5000000",
+        "volume_asset_ref = 'main'",
+        "save_volume_asset = True",
+    ],
+)
+def test_imat_transform_leaves_lines_which_only_look_like_the_switch_alone(line):
+    """Test a comment, a computed value, or a name starting with the switch's, is not rewritten by it"""
+    assert line in apply_to(f"{line}\n", {"volume_asset": "false"}).splitlines()
+
+
+def test_imat_transform_does_not_add_the_switch_to_a_script_without_it():
+    """Test a script with no preview switch is left alone rather than given one it has no code to read"""
+    result = apply_to('recon = True\nvolume_asset_ref = "main"\n', {"volume_asset": "true"})
+
+    assert "volume_asset = True" not in result.splitlines()
+    assert 'volume_asset_ref = "main"' in result.splitlines()
 
 
 @pytest.mark.parametrize(
