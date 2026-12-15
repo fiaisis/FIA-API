@@ -107,6 +107,9 @@ max-args = 10
 "test/scripts/transforms/test_mari_transforms.py" = ["E501"]  # Long script lines in this file
 "test/scripts/transforms/test_osiris_transform.py" = ["E501"]  # Long script lines in this file
 "test/scripts/transforms/test_tosca_transform.py" = ["E501"]  # Long script lines in this file
+# A transform is one branch per script variable, in the order the script declares them. Splitting apply()
+# into helpers to satisfy a statement count hides the shape that makes these files reviewable.
+"fia_api/scripts/transforms/*.py" = ["PLR0915"]
 
 [tool.pytest.ini_options]
 required_plugins = "pytest-env"
