@@ -95,8 +95,11 @@ def test_jobs_count_requires_authentication(path):
 @patch("fia_api.core.auth.tokens.requests.post")
 def test_job_count_matches_paginated_frontend_list_for_each_user(mock_verify, monkeypatch):
     mock_verify.return_value.status_code = HTTPStatus.OK
-    second_token = jwt.encode({"usernumber": 5678, "role": "user"}, "local-test-key-for-pagination-00")
+    signing_key = "local-test-key-for-pagination-00"
+    second_token = jwt.encode({"usernumber": 5678, "role": "user"}, signing_key)
     second_user_header = {"Authorization": f"Bearer {second_token}"}
+    empty_staff_token = jwt.encode({"usernumber": 9012, "role": "staff"}, signing_key)
+    empty_staff_header = {"Authorization": f"Bearer {empty_staff_token}"}
     instrument_name = uuid4().hex.upper()
     filters = json.dumps({"instrument_in": [instrument_name], "job_state_in": ["SUCCESSFUL"]})
 
@@ -133,18 +136,21 @@ def test_job_count_matches_paginated_frontend_list_for_each_user(mock_verify, mo
         session.add_all(jobs)
         session.commit()
         first, second, third = [job.id for job in jobs[:3]]
-        experiments = {1234: [owners[0].experiment_number], 5678: [owners[1].experiment_number]}
+        experiments = {1234: [owners[0].experiment_number], 5678: [owners[1].experiment_number], 9012: []}
         for module in ("core.services.job", "core.specifications.job"):
             monkeypatch.setattr(f"fia_api.{module}.get_experiments_for_user_number", experiments.__getitem__)
 
         try:
             for path in ("/jobs", f"/instrument/{instrument_name}/jobs"):
-                for headers, expected in (
-                    (STAFF_HEADER, [third, second, first]),
-                    (USER_HEADER, [third, first]),
-                    (second_user_header, [second]),
+                for headers, visibility_params, expected in (
+                    (STAFF_HEADER, {}, [third, second, first]),
+                    (STAFF_HEADER, {"as_user": "true"}, [third, first]),
+                    (STAFF_HEADER, {"as_user": "false"}, [third, second, first]),
+                    (empty_staff_header, {"as_user": "true"}, []),
+                    (USER_HEADER, {"as_user": "false"}, [third, first]),
+                    (second_user_header, {}, [second]),
                 ):
-                    params = {"filters": filters}
+                    params = {"filters": filters, **visibility_params}
                     count = client.get(f"{path}/count", params=params, headers=headers)
                     assert count.status_code == HTTPStatus.OK
                     assert count.json() == {"count": len(expected)}
