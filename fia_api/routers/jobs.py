@@ -236,6 +236,7 @@ async def count_jobs_for_instrument(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(jwt_api_security)],
     filters: Annotated[str | None, Query(description="json string of filters")] = None,
     include_fast_start_jobs: bool = False,
+    as_user: bool = False,
 ) -> CountResponse:
     """
     Count jobs for a given instrument.
@@ -243,11 +244,12 @@ async def count_jobs_for_instrument(
     :param instrument: the name of the instrument
     :param filters: json string of filters
     :param include_fast_start_jobs: bool
+    :param as_user: Restrict staff to the reductions visible to them as a user.
     :return: CountResponse containing the count
     """
     instrument = instrument.upper()
     parsed_filters = json.loads(filters) if filters else None
-    user_number = _resolve_scoped_user_number(credentials)
+    user_number = _resolve_scoped_user_number(credentials, as_user)
 
     cache_key = None
     if JOB_COUNT_CACHE_TTL_SECONDS > 0:
@@ -342,10 +344,11 @@ async def count_all_jobs(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(jwt_api_security)],
     filters: Annotated[str | None, Query(description="json string of filters")] = None,
     include_fast_start_jobs: bool = False,
+    as_user: bool = False,
 ) -> CountResponse:
-    """Count jobs matching the supplied filters and the caller's visibility."""
+    """Count jobs matching the supplied filters, using user visibility for staff when as_user is set."""
     parsed_filters = json.loads(filters) if filters else None
-    user_number = _resolve_scoped_user_number(credentials)
+    user_number = _resolve_scoped_user_number(credentials, as_user)
 
     cache_key = None
     if JOB_COUNT_CACHE_TTL_SECONDS > 0:
