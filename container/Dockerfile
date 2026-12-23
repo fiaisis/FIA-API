@@ -1,5 +1,5 @@
 # Python 3.12 slim on Debian Trixie
-FROM python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS base
+FROM python@sha256:df4a11766eb1fc814c2c6ee97f40f2b1344721187b8ba625cd4339577823c1c3 AS base
 
 FROM base AS build
 RUN apt-get update \
