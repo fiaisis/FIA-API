@@ -22,12 +22,12 @@ class ToscaTransform(Transform):
                 lines[index] = self._generate_input_runs_line(job)
                 continue
             if line == 'cycle = "cycle_19_4"':
-                lines[index] = f'cycle = "{job.inputs["cycle_string"]}"'  # type: ignore
+                lines[index] = f'cycle = "{job.inputs["cycle_string"]}"'
                 break
         script.value = "\n".join(lines)
         logger.info("Transform complete for job %s", job.id)
 
     @staticmethod
     def _generate_input_runs_line(job: Job) -> str:
-        run_numbers = [f'"{run_number}"' for run_number in job.inputs["input_runs"]]  # type: ignore
+        run_numbers = [f'"{run_number}"' for run_number in job.inputs["input_runs"]]
         return f"input_runs = [{', '.join(run_numbers)}]"

@@ -32,7 +32,7 @@ def _get_latest_commit_sha() -> str | None:
             timeout=30,
         )
 
-        return response.json()["sha"] if response.ok else None
+        return str(response.json()["sha"]) if response.ok else None
 
     except Exception as exc:
         logger.exception(exc)

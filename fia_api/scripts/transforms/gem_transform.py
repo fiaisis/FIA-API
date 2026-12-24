@@ -21,40 +21,40 @@ class GEMTransform(Transform):
 
         for index, line in enumerate(lines):
             if line.startswith("van_norm ="):
-                lines[index] = f'van_norm = "{job.inputs["van_norm"]}"'  # type: ignore
+                lines[index] = f'van_norm = "{job.inputs["van_norm"]}"'
                 continue
             if line.startswith("do_absorb_corrections ="):
-                lines[index] = f'do_absorb_corrections = "{job.inputs["do_absorb_corrections"]}"'  # type: ignore
+                lines[index] = f'do_absorb_corrections = "{job.inputs["do_absorb_corrections"]}"'
                 continue
             if line.startswith("mode ="):
-                lines[index] = f'mode = "{job.inputs["mode"]}"'  # type: ignore
+                lines[index] = f'mode = "{job.inputs["mode"]}"'
                 continue
             if line.startswith("input_mode ="):
-                lines[index] = f'input_mode = "{job.inputs["input_mode"]}"'  # type: ignore
+                lines[index] = f'input_mode = "{job.inputs["input_mode"]}"'
                 continue
             if line.startswith("runno ="):
-                lines[index] = f'runno = "{job.inputs["runno"]}"'  # type: ignore
+                lines[index] = f'runno = "{job.inputs["runno"]}"'
                 continue
             if line.startswith("multiple_scattering ="):
-                lines[index] = f'multiple_scattering = "{job.inputs["multiple_scattering"]}"'  # type: ignore
+                lines[index] = f'multiple_scattering = "{job.inputs["multiple_scattering"]}"'
                 continue
             if line.startswith("cycle ="):
-                lines[index] = f'cycle = "{job.inputs["cycle"]}"'  # type: ignore
+                lines[index] = f'cycle = "{job.inputs["cycle"]}"'
                 continue
             if line.startswith("offset_file ="):
-                lines[index] = f'offset_file = "{job.inputs["offset_file"]}"'  # type: ignore
+                lines[index] = f'offset_file = "{job.inputs["offset_file"]}"'
                 continue
             if line.startswith("rietveldvanrunnumbers ="):
-                lines[index] = f"rietveldvanrunnumbers = {job.inputs['rietveldvanrunnumbers']}"  # type: ignore
+                lines[index] = f"rietveldvanrunnumbers = {job.inputs['rietveldvanrunnumbers']}"
                 continue
             if line.startswith("rietveldemptyrunnumbers ="):
-                lines[index] = f"rietveldemptyrunnumbers = {job.inputs['rietveldemptyrunnumbers']}"  # type: ignore
+                lines[index] = f"rietveldemptyrunnumbers = {job.inputs['rietveldemptyrunnumbers']}"
                 continue
             if line.startswith("pdfvanrunnumbers ="):
-                lines[index] = f"pdfvanrunnumbers = {job.inputs['pdfvanrunnumbers']}"  # type: ignore
+                lines[index] = f"pdfvanrunnumbers = {job.inputs['pdfvanrunnumbers']}"
                 continue
             if line.startswith("pdfemptyrunnumbers ="):
-                lines[index] = f"pdfemptyrunnumbers = {job.inputs['pdfemptyrunnumbers']}"  # type: ignore
+                lines[index] = f"pdfemptyrunnumbers = {job.inputs['pdfemptyrunnumbers']}"
                 continue
 
         script.value = "\n".join(lines)

@@ -325,7 +325,7 @@ def create_autoreduction_job(job_request: AutoreductionRequest, session: Session
     else:
         instrument_repo: Repo[Instrument] = Repo(session)
         owner_repo: Repo[JobOwner] = Repo(session)
-        instrument = instrument_repo.find_one(InstrumentSpecification().by_name(job_request.instrument_name))  # type: ignore # The above declaration is guaranteed to be not None, but mypy cannot know this
+        instrument = instrument_repo.find_one(InstrumentSpecification().by_name(job_request.instrument_name))
         if instrument is None:
             instrument = instrument_repo.add_one(Instrument(instrument_name=job_request.instrument_name))
         owner = owner_repo.find_one(

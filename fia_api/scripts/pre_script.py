@@ -9,7 +9,7 @@ class PreScript:
     database.
     """
 
-    def __init__(self, value: str, is_latest: bool = False, sha: str | None = None):
+    def __init__(self, value: str, is_latest: bool = False, sha: str | None = None) -> None:
         self.value = value
         self._original_value = value
         self.is_latest = is_latest

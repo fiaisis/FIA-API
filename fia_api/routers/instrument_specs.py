@@ -2,7 +2,6 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
 from fastapi.security import HTTPAuthorizationCredentials
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
 from fia_api.core.auth.tokens import JWTAPIBearer, get_user_from_token
@@ -21,7 +20,7 @@ async def get_instrument_specification(
     instrument_name: str,
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(jwt_api_security)],
     session: Annotated[Session, Depends(get_db_session)],
-) -> JSONB | None:
+) -> dict[str, Any] | None:
     """
     Return the specification for the given instrument
     \f

@@ -2,7 +2,6 @@
 
 from typing import Any
 
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
 from fia_api.core.exceptions import MissingRecordError
@@ -30,7 +29,7 @@ def get_instruments_with_live_data_support(session: Session) -> list[str]:
     return [inst.instrument_name for inst in instruments]
 
 
-def get_specification_by_instrument_name(instrument_name: str, session: Session) -> JSONB | None:
+def get_specification_by_instrument_name(instrument_name: str, session: Session) -> dict[str, Any] | None:
     """
     Given an instrument name, return the specification for that instrument
     :param instrument_name:
@@ -48,7 +47,7 @@ def update_specification_for_instrument(instrument_name: str, specification: dic
     """
     repo: Repo[Instrument] = Repo(session)
     instrument = get_instrument_by_name(instrument_name, session)
-    instrument.specification = specification  # type: ignore  # Problem with sqlalchemy typing
+    instrument.specification = specification
     repo.update_one(instrument)
 
 

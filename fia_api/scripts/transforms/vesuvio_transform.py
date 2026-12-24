@@ -1,13 +1,9 @@
-# mypy: disable-error-code="unused-ignore, arg-type, index, attr-defined"
 """
 Module provides the VesuvioTransform class, an implementation of the Transform abstract base class for VESUVIO
 instrument scripts.
 """
 
 import logging
-
-from sqlalchemy import ColumnElement
-from sqlalchemy.dialects.postgresql import JSONB
 
 from fia_api.core.models import Job
 from fia_api.scripts.pre_script import PreScript
@@ -22,13 +18,11 @@ class VesuvioTransform(Transform):
     entity.
     """
 
-    def apply(self, script: PreScript, job: Job) -> None:  # type: ignore
+    def apply(self, script: PreScript, job: Job) -> None:
         logger.info("Beginning Vesuvio transform for job %s...", job.id)
         lines = script.value.splitlines()
-        # MyPY does not believe ColumnElement[JSONB] is indexable, despite JSONB implementing the Indexable mixin
-        # If you get here in the future, try removing the type ignore and see if it passes with newer mypy
 
-        runno = job.inputs["runno"]  # type: ignore
+        runno = job.inputs["runno"]
         if isinstance(runno, list):
             if len(runno) > 1:
                 # Convert list to range string if contiguous, otherwise comma-separated
@@ -48,7 +42,7 @@ class VesuvioTransform(Transform):
                 line, lines, index, "diff_ip", f'"{job.inputs.get("diff_ip_file", job.inputs["ip_file"])}"'
             ):
                 continue
-            if self._replace_input(line, lines, index, "runno", f'"{runno_str}"'):  # type: ignore
+            if self._replace_input(line, lines, index, "runno", f'"{runno_str}"'):
                 continue
             if self._replace_input(line, lines, index, "empty_runs", f'"{job.inputs["empty_runs"]}"'):
                 continue
@@ -61,7 +55,7 @@ class VesuvioTransform(Transform):
         lines: list[str],
         index: int,
         line_start: str,
-        replacement: ColumnElement["JSONB"],
+        replacement: str,
     ) -> bool:
         if line.startswith(line_start):
             lines[index] = f"{line_start} = {replacement}"

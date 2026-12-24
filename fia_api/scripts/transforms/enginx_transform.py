@@ -34,15 +34,15 @@ class EnginxTransform(Transform):
         for index, line in enumerate(lines):
             # Transform vanadium_run (always prefixed with ENGINX)
             if "ceria_path =" in line:
-                lines[index] = line.replace(line.split("=")[1], f"'{job.inputs['ceria_path']}'")  # type: ignore
+                lines[index] = line.replace(line.split("=")[1], f"'{job.inputs['ceria_path']}'")
                 continue
 
             if "vanadium_path =" in line:
-                lines[index] = line.replace(line.split("=")[1], f"'{job.inputs['vanadium_path']}'")  # type: ignore
+                lines[index] = line.replace(line.split("=")[1], f"'{job.inputs['vanadium_path']}'")
                 continue
 
             if "focus_path =" in line:
-                lines[index] = line.replace(line.split("=")[1], f"'{job.inputs['focus_path']}'")  # type: ignore
+                lines[index] = line.replace(line.split("=")[1], f"'{job.inputs['focus_path']}'")
                 continue
 
             # Transform group
@@ -61,4 +61,4 @@ class EnginxTransform(Transform):
         :return: The transformed line
         """
         # MyPY does not believe ColumnElement[JSONB] is indexable, despite JSONB implementing the Indexable mixin
-        return line.replace(line.split("=")[1], f' GROUP["{job.inputs["group"]}"]')  # type: ignore
+        return line.replace(line.split("=")[1], f' GROUP["{job.inputs["group"]}"]')

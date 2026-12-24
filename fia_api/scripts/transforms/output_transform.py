@@ -4,7 +4,7 @@ from fia_api.scripts.transforms.transform import Transform
 
 
 class OutputTransform(Transform):
-    def apply(self, script: PreScript, _: Job) -> None:
+    def apply(self, script: PreScript, job: Job) -> None:
         """
         The aim is to force whatever the script that is passed to also output to stdinput a json string that consists of
         3 values, status of the run (status), status message, and output files.
