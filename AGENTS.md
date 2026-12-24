@@ -87,13 +87,16 @@ that data interactively:
   - RabbitMQ `watched-files` queue — resubmitting/rerunning jobs (`core/job_maker.py`) feeds back
     into the same queue consumed by `run-detection`.
   - Postgres — primary datastore (`core/models.py`, `core/repositories.py`).
-  - Redis/Valkey — optional caching layer (`core/cache.py`).
+  - Redis/Valkey — optional caching layer (`core/cache.py`), plus live-data streams/state published
+    by `../live-data` (`<instrument>_live_data_processor_logs` for SSE logs and
+    `instrument:<INSTRUMENT>:processor_state` for `GET /live-data/{instrument_name}/status`).
   - `/archive` and `/imat` mounts — resolving a run's bare filename to its full archive path (see
     `ARCHIVE_DIR`/`IMAT_DIR` env vars and `core/utility.py`).
 - **Sibling repositories to check when changing contracts**: `../run-detection` (specification JSON
   shape), `../jobcontroller` (script/job payload shape), `../autoreduction-scripts` (scripts served
   via transforms), `../frontend` (any REST response shape consumers), `../fia-auth` (auth/JWT
-  contract), `../live-data` (live script endpoint), `../mantid-python-script-lsp` (`POST /script/analyse`
+  contract), `../live-data` (live script endpoint and `instrument:<INSTRUMENT>:processor_state`
+  Valkey JSON schema), `../mantid-python-script-lsp` (`POST /script/analyse`
   request/response contract and `MAX_SCRIPT_BYTES`), and `../gitops` (deployment manifests/env vars
   for `fia-api`).
 

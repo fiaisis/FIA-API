@@ -13,6 +13,7 @@ from fia_api.core.cache import (
     cache_get,
     cache_get_json,
     cache_set_json,
+    get_live_data_processor_state,
     get_valkey_client,
     hash_key,
     log_stream_generator,
@@ -314,3 +315,20 @@ async def test_log_stream_generator_no_client():
 
         with pytest.raises(RuntimeError, match="Valkey client is not available"):
             await anext(gen)
+
+
+def test_get_live_data_processor_state_reads_uppercased_key():
+    expected = {"state": "idle", "instrument": "MERLIN"}
+    with patch("fia_api.core.cache.cache_get_json", return_value=expected) as mock_get_json:
+        assert get_live_data_processor_state("merlin") == expected
+        mock_get_json.assert_called_once_with("instrument:MERLIN:processor_state")
+
+
+def test_get_live_data_processor_state_returns_none_for_non_dict():
+    with patch("fia_api.core.cache.cache_get_json", return_value=["not", "a", "dict"]):
+        assert get_live_data_processor_state("MERLIN") is None
+
+
+def test_get_live_data_processor_state_returns_none_when_missing():
+    with patch("fia_api.core.cache.cache_get_json", return_value=None):
+        assert get_live_data_processor_state("MERLIN") is None

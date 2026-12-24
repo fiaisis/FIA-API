@@ -50,6 +50,58 @@ def test_stream_logs_unauthorized():
     assert response.status_code == HTTPStatus.UNAUTHORIZED
 
 
+def test_live_data_instruments_unauthorized():
+    response = client.get("/live-data/instruments")
+    assert response.status_code == HTTPStatus.UNAUTHORIZED
+
+
+def test_live_data_processor_status_unauthorized():
+    response = client.get("/live-data/MERLIN/status")
+    assert response.status_code == HTTPStatus.UNAUTHORIZED
+
+
+@patch("fia_api.routers.live_data.get_live_data_processor_state")
+def test_live_data_processor_status_returns_state(mock_get_state):
+    expected = {
+        "state": "real_time",
+        "instrument": "MERLIN",
+        "run_name": "MERLIN00075560",
+        "run_title": "Sample Run",
+        "run_start_timestamp": "2026-11-26 09:54:39",
+        "run_start_time_ms": 1795686879000,
+        "updated_at": "2026-11-26T10:15:02+00:00",
+        "lag_seconds": 0.4,
+        "event_count": 1245000,
+        "last_reduction_at": "2026-11-26T10:15:00+00:00",
+        "detail": None,
+    }
+    mock_get_state.return_value = expected
+
+    response = client.get("/live-data/merlin/status", headers=API_KEY_HEADER)
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json() == expected
+    mock_get_state.assert_called_once_with("merlin")
+
+
+@patch("fia_api.routers.live_data.get_live_data_processor_state", return_value=None)
+def test_live_data_processor_status_returns_null_when_missing(mock_get_state):
+    response = client.get("/live-data/MERLIN/status", headers=API_KEY_HEADER)
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json() is None
+    mock_get_state.assert_called_once_with("MERLIN")
+
+
+@patch("fia_api.routers.live_data.get_live_data_processor_state", return_value={"unexpected": "shape"})
+def test_live_data_processor_status_returns_null_when_malformed(mock_get_state):
+    response = client.get("/live-data/MERLIN/status", headers=API_KEY_HEADER)
+
+    assert response.status_code == HTTPStatus.OK
+    assert response.json() is None
+    mock_get_state.assert_called_once_with("MERLIN")
+
+
 @pytest.mark.parametrize("resume", [False, True])
 def test_stream_logs_success(resume):
     """

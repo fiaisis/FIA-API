@@ -175,6 +175,6 @@ def test_json_output_added_to_autoreduced_script():
 
 def test_get_live_data_instruments():
     """Test that the live data instruments endpoint returns a list"""
-    response = client.get("/live-data/instruments")
+    response = client.get("/live-data/instruments", headers=API_KEY_HEADER)
     assert response.status_code == HTTPStatus.OK
     assert isinstance(response.json(), list)
