@@ -24,34 +24,32 @@ class MariTransform(Transform):
     def apply(self, script: PreScript, job: Job) -> None:  # noqa: C901
         logger.info("Beginning Mari transform for job %s...", job.id)
         lines = script.value.splitlines()
-        # MyPY does not believe ColumnElement[JSONB] is indexable, despite JSONB implementing the Indexable mixin
-        # If you get here in the future, try removing the type ignore and see if it passes with newer mypy
         for index, line in enumerate(lines):
             if "url_to_mask_file.xml" in line:
-                lines[index] = line.replace("url_to_mask_file.xml", job.inputs["mask_file_link"])  # type: ignore
+                lines[index] = line.replace("url_to_mask_file.xml", job.inputs["mask_file_link"])
                 continue
-            if self._replace_input(line, lines, index, "runno", job.inputs["runno"]):  # type: ignore
+            if self._replace_input(line, lines, index, "runno", job.inputs["runno"]):
                 continue
-            if self._replace_input(line, lines, index, "sum_runs", job.inputs["sum_runs"]):  # type: ignore
+            if self._replace_input(line, lines, index, "sum_runs", job.inputs["sum_runs"]):
                 continue
-            if self._replace_input(line, lines, index, "ei", job.inputs["ei"]):  # type: ignore
+            if self._replace_input(line, lines, index, "ei", job.inputs["ei"]):
                 continue
-            if self._replace_input(line, lines, index, "wbvan", job.inputs["wbvan"]):  # type: ignore
+            if self._replace_input(line, lines, index, "wbvan", job.inputs["wbvan"]):
                 continue
-            if self._replace_input(line, lines, index, "monovan", job.inputs["monovan"]):  # type: ignore
+            if self._replace_input(line, lines, index, "monovan", job.inputs["monovan"]):
                 continue
-            if self._replace_input(line, lines, index, "sam_mass", job.inputs["sam_mass"]):  # type: ignore
+            if self._replace_input(line, lines, index, "sam_mass", job.inputs["sam_mass"]):
                 continue
-            if self._replace_input(line, lines, index, "sam_rmm", job.inputs["sam_rmm"]):  # type: ignore
+            if self._replace_input(line, lines, index, "sam_rmm", job.inputs["sam_rmm"]):
                 continue
-            if self._replace_input(line, lines, index, "git_sha", job.inputs["git_sha"]):  # type: ignore
+            if self._replace_input(line, lines, index, "git_sha", job.inputs["git_sha"]):
                 continue
             if self._replace_input(
                 line,
                 lines,
                 index,
                 "remove_bkg",
-                job.inputs["remove_bkg"],  # type: ignore
+                job.inputs["remove_bkg"],
             ):
                 continue
         script.value = "\n".join(lines)

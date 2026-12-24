@@ -25,7 +25,7 @@ class Filter(ABC):
     applied to the provided specification.
     """
 
-    def __init__(self, value: Any):
+    def __init__(self, value: Any) -> None:
         self.value = value
 
     @abstractmethod

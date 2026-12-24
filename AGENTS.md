@@ -110,7 +110,7 @@ that data interactively:
 - **OpenTelemetry** (`opentelemetry-*`): tracing/instrumentation
 - **Pytest** (+ `pytest-asyncio`, `pytest-cov`, `pytest-random-order`, `pytest-env`, `Faker`, `httpx`): testing
 - **Ruff**: linting and formatting
-- **Mypy**: type checking, run with `--strict` in CI
+- **ty**: type checking, run via `ty check fia_api` in CI (paired with Ruff `ANN` rules)
 - **Docker**: containerization (`container/Dockerfile`)
 
 ## Repository structure
@@ -136,7 +136,7 @@ container/                    Dockerfile
 utils/                        Dev tooling (e.g. a script that generates a realistic mock Postgres DB)
 examples/                     Example job scripts and env file
 .github/workflows/             CI workflows: tests, formatting/linting, build & push, etc.
-pyproject.toml, mypy.ini,      Package metadata, dependencies, and ruff/mypy/pytest config — formatting
+pyproject.toml, .pylintrc      Package metadata, dependencies, and ruff/ty/pytest config — formatting
 .pylintrc                      is primarily ruff-driven; see the "pyproject.toml — read this first"
                                 section below
 ```
@@ -154,7 +154,7 @@ full:
 
 - Runtime dependencies are pinned exactly (`==`) under `[project.dependencies]` — keep new
   dependencies pinned the same way.
-- Optional extras: `formatting` (ruff, mypy, type stubs), `test` (pytest + plugins), `all` (both).
+- Optional extras: `formatting` (ruff, ty, type stubs), `test` (pytest + plugins), `all` (both).
   Install with e.g. `pip install .[all]` (escape brackets in some shells: `.[all]` -> `.\[all\]`).
 - `requires-python` defines the minimum supported Python version — treat it, not this document, as
   the source of truth, and check it before creating an environment. CI's `.github/workflows/` may
@@ -164,8 +164,8 @@ full:
   pyupgrade, pathlib, etc.) with a `line-length = 120`. Run `ruff check` / `ruff format` before
   considering a change done, and check `[tool.ruff.lint.ignore]` and per-file ignores before
   "fixing" something that's intentionally excluded.
-- `mypy` is configured via the separate `mypy.ini` (extra) and `.pylintrc` for pylint — both still
-  apply alongside ruff. CI runs `mypy --strict fia_api`, so run it the same way locally.
+- `ty` is configured under `[tool.ty]` in `pyproject.toml` (alongside `.pylintrc` for pylint). CI runs
+  `ty check fia_api`, so run it the same way locally.
 - Pytest config lives under `[tool.pytest.ini_options]` (`required_plugins = "pytest-env"`) — see
   `test/` for `pytest-env`/fixture usage; `--random-order` is used in CI so tests must not depend on
   execution order.
@@ -227,7 +227,7 @@ Run tests/lint the same way, e.g.:
 ```shell
 conda run -n <env-name> pytest . --random-order --random-order-bucket=global --ignore=test/e2e
 conda run -n <env-name> ruff check .
-conda run -n <env-name> mypy --strict fia_api
+conda run -n <env-name> ty check fia_api
 ```
 
 Integration/e2e tests additionally need Postgres (and for some suites RabbitMQ/Valkey) running
@@ -298,14 +298,14 @@ instead of archive path (#700)`. This has two practical consequences:
 
 Only run tests, linters, and type checkers when they are **relevant to the files you actually
 changed** — if a change only touches documentation (e.g. `.md` files), skip `pytest`, `ruff`, and
-`mypy`. When you do change Python code, dependency manifests, or configuration, before considering
+`ty`. When you do change Python code, dependency manifests, or configuration, before considering
 the change complete:
 1. **Add or update unit tests** in the matching `test/` subdirectory for any new or changed
    behavior — don't rely on existing tests happening to cover it.
 2. **Add or update e2e tests** in `test/e2e/` when the change affects behavior that suite already
    exercises (e.g. job creation/resubmission, DB-backed flows, queue publishing).
 3. **Run the linter, formatter, and type checker** (`ruff check .`, `ruff format .`,
-   `mypy --strict fia_api`) and fix everything reported — don't just rely on CI's auto-fix commit.
+   `ty check fia_api`) and fix everything reported — don't just rely on CI's auto-fix commit.
 4. **Run the full test suite with coverage** and confirm coverage has not regressed compared to
    `main` (CI uploads results to Codecov; locally, add `--cov-report=term-missing` to the commands
    in "Environment & running commands" to see uncovered lines before and after your change).
@@ -318,10 +318,10 @@ the change complete:
    conda run -n <env-name> pytest . --random-order --random-order-bucket=global --ignore=test/e2e
    conda run -n <env-name> ruff check .
    conda run -n <env-name> ruff format .
-   conda run -n <env-name> mypy --strict fia_api
+   conda run -n <env-name> ty check fia_api
    ```
    Note: the CI formatting workflow (`formatting_and_linting.yml`) also runs `ruff format .`,
-   `ruff check --fix`, and `mypy --strict fia_api` on every push to a non-`main` branch, and
+   `ruff check --fix`, and `ty check fia_api` on every push to a non-`main` branch, and
    automatically commits/pushes any fixes back to your branch.
 2. **PR title**: a clear, concise description in normal grammar/title case (e.g. `Add GEM Transform`,
    `Remove runno bug`). Do not use snake_case for PR titles.

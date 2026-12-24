@@ -5,7 +5,7 @@ import json
 import os
 import zipfile
 from http import HTTPStatus
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import FileResponse, StreamingResponse
@@ -123,7 +123,7 @@ async def get_jobs(
         )
         cached = cache_get_json(cache_key)
         if isinstance(cached, list):
-            return cached
+            return cast("list[JobResponse] | list[JobWithRunResponse]", cached)
 
     jobs = get_all_jobs(
         session,
@@ -144,7 +144,7 @@ async def get_jobs(
     if cache_key:
         cache_set_json(cache_key, payload, JOB_LIST_CACHE_TTL_SECONDS)
 
-    return payload  # type: ignore[return-value]
+    return cast("list[JobResponse] | list[JobWithRunResponse]", payload)
 
 
 @JobsRouter.get("/instrument/{instrument}/jobs", tags=["jobs"])
@@ -204,7 +204,7 @@ async def get_jobs_by_instrument(  # noqa: PLR0913
         )
         cached = cache_get_json(cache_key)
         if isinstance(cached, list):
-            return cached
+            return cast("list[JobResponse] | list[JobWithRunResponse]", cached)
 
     jobs = get_job_by_instrument(
         instrument,
@@ -226,7 +226,7 @@ async def get_jobs_by_instrument(  # noqa: PLR0913
     if cache_key:
         cache_set_json(cache_key, payload, JOB_LIST_CACHE_TTL_SECONDS)
 
-    return payload  # type: ignore[return-value]
+    return cast("list[JobResponse] | list[JobWithRunResponse]", payload)
 
 
 @JobsRouter.get("/instrument/{instrument}/jobs/count", tags=["jobs"])

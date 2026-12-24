@@ -23,7 +23,7 @@ def get_experiments_for_user_number(user_number: int) -> list[int]:
     cache_key = f"fia_api:auth:experiments:{user_number}"
     cached = cache_get_json(cache_key)
     if isinstance(cached, list):
-        return cached
+        return [int(x) for x in cached]
 
     response = requests.get(
         f"{AUTH_URL}/experiments?user_number={user_number}", timeout=30, headers={"Authorization": f"Bearer {API_KEY}"}
@@ -31,5 +31,5 @@ def get_experiments_for_user_number(user_number: int) -> list[int]:
     if response.status_code == HTTPStatus.OK:
         experiments: list[Any] = response.json()
         cache_set_json(cache_key, experiments, AUTH_EXPERIMENTS_CACHE_TTL_SECONDS)
-        return experiments
+        return [int(x) for x in experiments]
     return []

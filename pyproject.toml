@@ -28,7 +28,7 @@ dependencies = [
 [project.optional-dependencies]
 formatting = [
     "ruff==0.17.3",
-    "mypy==2.4.1",
+    "ty==1.5.0",
     "fia-api[test]",
     "types-requests==2.33.0.20261030",
     "types-urllib3==1.26.25.14",
@@ -90,6 +90,7 @@ select = [
     "PERF", # Perflint - Flag performance antipatterns
     "RUF", # Ruff specific rules
     "FAST", # FastAPI rules
+    "ANN", # flake8-annotations - Enforce type annotations
 ]
 ignore = [
     "S101", # flake8-bandit - Use of assert (all over pytest tests)
@@ -98,18 +99,29 @@ ignore = [
     "TC003", # Conflicts with pydantic
     "TC002", # Conflicts with pydantic
     "TC001", # Conflicts with pydantic
+    "ANN401", # flake8-annotations - Allow explicit typing.Any (matches mypy --strict)
 ]
 
 [tool.ruff.lint.pylint]
 max-args = 10
 
 [tool.ruff.lint.per-file-ignores]
+"test/**/*.py" = ["ANN"]
+"utils/**/*.py" = ["ANN"]
 "test/scripts/transforms/test_mari_transforms.py" = ["E501"]  # Long script lines in this file
 "test/scripts/transforms/test_osiris_transform.py" = ["E501"]  # Long script lines in this file
 "test/scripts/transforms/test_tosca_transform.py" = ["E501"]  # Long script lines in this file
 # A transform is one branch per script variable, in the order the script declares them. Splitting apply()
 # into helpers to satisfy a statement count hides the shape that makes these files reviewable.
 "fia_api/scripts/transforms/*.py" = ["PLR0915"]
+
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+missing-type-argument = "error"
+unsound-return = "error"
+
+[tool.ty.analysis]
+strict-equality-semantics = true
 
 [tool.pytest.ini_options]
 required_plugins = "pytest-env"

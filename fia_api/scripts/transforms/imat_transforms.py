@@ -70,69 +70,67 @@ class IMATTransform(Transform):
     def apply(self, script: PreScript, job: Job) -> None:  # noqa: C901, PLR0912
         logger.info("Beginning IMAT transform for job %s...", job.id)
         lines = script.value.splitlines()
-        # MyPY does not believe ColumnElement[JSONB] is indexable, despite JSONB implementing the Indexable mixin
-        # If you get here in the future, try removing the following line and see if it passes with newer mypy.
         for index, line in enumerate(lines):
-            if line.startswith("runno =") and "runno" in job.inputs:  # type: ignore
-                lines[index] = f"runno = {job.inputs['runno']}"  # type: ignore
+            if line.startswith("runno =") and "runno" in job.inputs:
+                lines[index] = f"runno = {job.inputs['runno']}"
                 continue
-            if line.startswith("dataset_path =") and "images_dir" in job.inputs:  # type: ignore
-                lines[index] = f'dataset_path = "{job.inputs["images_dir"]}"'  # type: ignore
+            if line.startswith("dataset_path =") and "images_dir" in job.inputs:
+                lines[index] = f'dataset_path = "{job.inputs["images_dir"]}"'
                 continue
-            if line.startswith("ngem_path =") and "ngem_path" in job.inputs:  # type: ignore
-                lines[index] = f'ngem_path = "{job.inputs["ngem_path"]}"'  # type: ignore
+            if line.startswith("ngem_path =") and "ngem_path" in job.inputs:
+                lines[index] = f'ngem_path = "{job.inputs["ngem_path"]}"'
                 continue
             if line.startswith("ngem ="):
                 # Regardless we want to set the boolean state
-                if "ngem" in job.inputs and job.inputs["ngem"] == "true":  # type: ignore
+                if "ngem" in job.inputs and job.inputs["ngem"] == "true":
                     lines[index] = "ngem = True"
                 else:
                     lines[index] = "ngem = False"
                 continue
             if line.startswith("recon ="):
                 # Regardless we want to set the boolean state
-                if "recon" in job.inputs and job.inputs["recon"] == "true":  # type: ignore
+                if "recon" in job.inputs and job.inputs["recon"] == "true":
                     lines[index] = "recon = True"
                 else:
                     lines[index] = "recon = False"
                 continue
-            if VOLUME_ASSET_SWITCH.match(line) and "volume_asset" in job.inputs:  # type: ignore
+            if VOLUME_ASSET_SWITCH.match(line) and "volume_asset" in job.inputs:
                 # Unlike recon, an absent input leaves the shipped value alone: the preview is written for
                 # every reconstruction run unless a job asks otherwise.
-                if job.inputs["volume_asset"] == "true":  # type: ignore
+                if job.inputs["volume_asset"] == "true":
                     lines[index] = "volume_asset = True"
                 else:
                     lines[index] = "volume_asset = False"
                 continue
-            if VOLUME_ASSET_REF.match(line) and "volume_asset_ref" in job.inputs:  # type: ignore
+            if VOLUME_ASSET_REF.match(line) and "volume_asset_ref" in job.inputs:
                 # The ref is quoted into a source line, so a value which is not a plain git ref is ignored and
                 # the script keeps its own, which is known good.
-                ref = job.inputs["volume_asset_ref"]  # type: ignore
+                ref = job.inputs["volume_asset_ref"]
                 if isinstance(ref, str) and GIT_REF.fullmatch(ref):
                     lines[index] = f'volume_asset_ref = "{ref}"'
                 continue
             if line.startswith("output ="):
-                if "ngem_path" in job.inputs and not DEV_MODE:  # type: ignore
+                if "ngem_path" in job.inputs and not DEV_MODE:
                     # Run-detection publishes the cycle's reduced-data folder, so only derive one when
                     # the request arrived without it.
-                    output_path = job.inputs.get("ngem_output_path") or _ngem_output_path(job.inputs["ngem_path"])  # type: ignore
+                    output_path = job.inputs.get("ngem_output_path") or _ngem_output_path(job.inputs["ngem_path"])
                     lines[index] = f'output = "{output_path}"'
                 else:
                     lines[index] = 'output = "/output"'
                 continue
             # The nGEM reduction parameters come from the IMAT specification, via run-detection. They are
             # assigned inside the `if ngem:` block, so the four space indent and the unit comment are kept.
-            if line.lstrip().startswith("start_tof =") and "start_tof" in job.inputs:  # type: ignore
-                lines[index] = f"    start_tof = {job.inputs['start_tof']}  # start of the ToF range"  # type: ignore
+            if line.lstrip().startswith("start_tof =") and "start_tof" in job.inputs:
+                lines[index] = f"    start_tof = {job.inputs['start_tof']}  # start of the ToF range"
                 continue
-            if line.lstrip().startswith("end_tof =") and "end_tof" in job.inputs:  # type: ignore
-                lines[index] = f"    end_tof = {job.inputs['end_tof']}  # end of the ToF range"  # type: ignore
+            if line.lstrip().startswith("end_tof =") and "end_tof" in job.inputs:
+                lines[index] = f"    end_tof = {job.inputs['end_tof']}  # end of the ToF range"
                 continue
-            if line.lstrip().startswith("bin_width =") and "bin_width" in job.inputs:  # type: ignore
-                lines[index] = f"    bin_width = {job.inputs['bin_width']}  # TOF bin width in us"  # type: ignore
+            if line.lstrip().startswith("bin_width =") and "bin_width" in job.inputs:
+                lines[index] = f"    bin_width = {job.inputs['bin_width']}  # TOF bin width in us"
                 continue
-            if line.lstrip().startswith("L =") and "L" in job.inputs:  # type: ignore
-                lines[index] = f"    L = {job.inputs['L']}  # moderator to detector distance"  # type: ignore
+            if line.lstrip().startswith("L =") and "L" in job.inputs:
+                lines[index] = f"    L = {job.inputs['L']}  # moderator to detector distance"
                 continue
 
         script.value = "\n".join(lines)

@@ -28,8 +28,6 @@ class SansTransform(Transform):
             logger.warning("cannot apply sans transform on unknown instrument")
             raise RuntimeError("cannot apply sans transform on unknown instrument")
         lines = script.value.splitlines()
-        # MyPY does not believe ColumnElement[JSONB] is indexable, despite JSONB implementing the Indexable mixin
-        # If you get here in the future, try removing the type ignore and see if it passes with newer mypy
         for index, line in enumerate(lines):
             if f"/extras/{job.instrument.instrument_name.lower()}/MaskFile.toml" in line and "user_file" in job.inputs:
                 lines[index] = line.replace(

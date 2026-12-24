@@ -77,7 +77,7 @@ class JobMaker:
         password: str,
         queue_name: str,
         db: Session,
-    ):
+    ) -> None:
         credentials = PlainCredentials(username=username, password=password)
         session = db
         self._job_repo: Repo[Job] = Repo(session)

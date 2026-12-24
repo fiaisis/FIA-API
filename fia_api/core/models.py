@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import enum
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from sqlalchemy import Enum, ForeignKey, Integer, inspect
 from sqlalchemy.dialects.postgresql import JSONB
@@ -72,7 +72,7 @@ def create_default_hash(context: DefaultExecutionContext) -> str:
     :param context: The SQLAlchemy execution context dictionary containing the current parameters.
     :return: A hash string derived from the `script` field.
     """
-    return hash_script(context.get_current_parameters()["script"])  # type: ignore
+    return hash_script(context.get_current_parameters()["script"])
 
 
 class Script(Base):
@@ -105,7 +105,7 @@ class Job(Base):
     end: Mapped[datetime | None] = mapped_column()
     state: Mapped[State] = mapped_column(Enum(State))
     status_message: Mapped[str | None] = mapped_column()
-    inputs: Mapped[JSONB] = mapped_column(JSONB)
+    inputs: Mapped[dict[str, Any]] = mapped_column(JSONB)
     script_id: Mapped[int | None] = mapped_column(ForeignKey("scripts.id"))
     script: Mapped[Script | None] = relationship("Script", lazy="joined")
     outputs: Mapped[str | None] = mapped_column()
@@ -134,7 +134,7 @@ class Instrument(Base):
     __tablename__ = "instruments"
     instrument_name: Mapped[str] = mapped_column(unique=True)
     latest_run: Mapped[str | None] = mapped_column()
-    specification: Mapped[JSONB | None] = mapped_column(JSONB)
+    specification: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     live_data_script: Mapped[str | None] = mapped_column()
     live_data_support: Mapped[bool] = mapped_column(default=False)
 

@@ -29,20 +29,18 @@ class EnginxTransform(Transform):
         logger.info("Beginning Enginx transform for job %s...", job.id)
         lines = script.value.splitlines()
 
-        # MyPY does not believe ColumnElement[JSONB] is indexable, despite JSONB implementing the Indexable mixin
-        # If you get here in the future, try removing the type ignore and see if it passes with newer mypy
         for index, line in enumerate(lines):
             # Transform vanadium_run (always prefixed with ENGINX)
             if "ceria_path =" in line:
-                lines[index] = line.replace(line.split("=")[1], f"'{job.inputs['ceria_path']}'")  # type: ignore
+                lines[index] = line.replace(line.split("=")[1], f"'{job.inputs['ceria_path']}'")
                 continue
 
             if "vanadium_path =" in line:
-                lines[index] = line.replace(line.split("=")[1], f"'{job.inputs['vanadium_path']}'")  # type: ignore
+                lines[index] = line.replace(line.split("=")[1], f"'{job.inputs['vanadium_path']}'")
                 continue
 
             if "focus_path =" in line:
-                lines[index] = line.replace(line.split("=")[1], f"'{job.inputs['focus_path']}'")  # type: ignore
+                lines[index] = line.replace(line.split("=")[1], f"'{job.inputs['focus_path']}'")
                 continue
 
             # Transform group
@@ -60,5 +58,4 @@ class EnginxTransform(Transform):
         :param job: The job containing the group
         :return: The transformed line
         """
-        # MyPY does not believe ColumnElement[JSONB] is indexable, despite JSONB implementing the Indexable mixin
-        return line.replace(line.split("=")[1], f' GROUP["{job.inputs["group"]}"]')  # type: ignore
+        return line.replace(line.split("=")[1], f' GROUP["{job.inputs["group"]}"]')
