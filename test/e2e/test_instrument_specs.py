@@ -5,7 +5,7 @@ from unittest.mock import patch
 from sqlalchemy import select
 
 from fia_api.core.models import Instrument
-from test.e2e.constants import STAFF_HEADER
+from test.e2e.constants import API_KEY_HEADER, STAFF_HEADER
 from test.e2e.test_core import client
 from utils.db_generator import SESSION
 
@@ -66,7 +66,7 @@ def test_get_instruments_with_live_data_support():
             inst.instrument_name
             for inst in session.scalars(select(Instrument).where(Instrument.live_data_support.is_(True)))
         ]
-    response = client.get("/live-data/instruments")
+    response = client.get("/live-data/instruments", headers=API_KEY_HEADER)
     assert response.status_code == HTTPStatus.OK
     assert response.json() == expected_instruments
 
@@ -81,7 +81,7 @@ def test_get_instruments_with_live_data_support_after_enabling():
         session.commit()
 
     try:
-        response = client.get("/live-data/instruments")
+        response = client.get("/live-data/instruments", headers=API_KEY_HEADER)
         assert response.status_code == HTTPStatus.OK
         assert "MARI" in response.json()
     finally:

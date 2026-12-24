@@ -3,13 +3,15 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
 from fastapi.security import HTTPAuthorizationCredentials
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 from starlette.responses import StreamingResponse
 
 from fia_api.core.auth.tokens import JWTAPIBearer, get_user_from_token
-from fia_api.core.cache import log_stream_generator
+from fia_api.core.cache import get_live_data_processor_state, log_stream_generator
 from fia_api.core.exceptions import AuthError
 from fia_api.core.request_models import LiveDataScriptUpdateRequest
+from fia_api.core.responses import LiveDataProcessorStateResponse
 from fia_api.core.services.instrument import (
     get_instruments_with_live_data_support,
     get_live_data_script_by_instrument_name,
@@ -22,7 +24,10 @@ jwt_api_security = JWTAPIBearer()
 
 
 @LiveDataRouter.get("/live-data/instruments")
-async def get_live_data_instruments(session: Annotated[Session, Depends(get_db_session)]) -> list[str]:
+async def get_live_data_instruments(
+    _: Annotated[HTTPAuthorizationCredentials, Depends(jwt_api_security)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> list[str]:
     """
     Return a list of instrument names that support live data viewing.
     \f
@@ -30,6 +35,26 @@ async def get_live_data_instruments(session: Annotated[Session, Depends(get_db_s
     :return: List of instrument names with live data support enabled
     """
     return get_instruments_with_live_data_support(session)
+
+
+@LiveDataRouter.get("/live-data/{instrument_name}/status")
+async def get_live_data_processor_status(
+    _: Annotated[HTTPAuthorizationCredentials, Depends(jwt_api_security)],
+    instrument_name: str,
+) -> LiveDataProcessorStateResponse | None:
+    """
+    Return the current live-data processor state from Valkey for the given instrument.
+    \f
+    :param instrument_name: The instrument name
+    :return: The processor state payload, or None if unavailable
+    """
+    payload = get_live_data_processor_state(instrument_name)
+    if payload is None:
+        return None
+    try:
+        return LiveDataProcessorStateResponse.model_validate(payload)
+    except ValidationError:
+        return None
 
 
 @LiveDataRouter.get("/live-data/{instrument_name}/logs")

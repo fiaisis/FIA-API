@@ -181,6 +181,20 @@ def hash_key(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
+def get_live_data_processor_state(instrument_name: str) -> dict[str, Any] | None:
+    """
+    Retrieve the live-data processor state snapshot for an instrument from Valkey.
+
+    :param instrument_name: The instrument name (case-insensitive)
+    :return: Parsed processor state dictionary if present and valid, else None
+    """
+    key = f"instrument:{instrument_name.upper()}:processor_state"
+    payload = cache_get_json(key)
+    if not isinstance(payload, dict):
+        return None
+    return payload
+
+
 async def log_stream_generator(instrument_name: str, since: str = "0") -> AsyncGenerator[str, None]:
     """
     Asynchronously generate log messages from a Valkey stream.

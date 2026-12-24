@@ -158,3 +158,19 @@ class AutoreductionResponse(BaseModel):
 
     script: str
     job_id: int
+
+
+class LiveDataProcessorStateResponse(BaseModel):
+    """Current live-data processor state published to Valkey."""
+
+    state: str
+    instrument: str
+    run_name: str | None = None
+    run_title: str | None = None
+    run_start_timestamp: str | None = None
+    run_start_time_ms: int | None = None
+    updated_at: str | None = None
+    lag_seconds: float | None = None
+    event_count: int | None = None
+    last_reduction_at: str | None = None
+    detail: str | None = None
