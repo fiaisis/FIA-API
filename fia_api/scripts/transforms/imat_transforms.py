@@ -70,8 +70,6 @@ class IMATTransform(Transform):
     def apply(self, script: PreScript, job: Job) -> None:  # noqa: C901, PLR0912
         logger.info("Beginning IMAT transform for job %s...", job.id)
         lines = script.value.splitlines()
-        # MyPY does not believe ColumnElement[JSONB] is indexable, despite JSONB implementing the Indexable mixin
-        # If you get here in the future, try removing the following line and see if it passes with newer mypy.
         for index, line in enumerate(lines):
             if line.startswith("runno =") and "runno" in job.inputs:
                 lines[index] = f"runno = {job.inputs['runno']}"

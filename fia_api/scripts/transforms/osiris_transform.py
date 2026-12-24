@@ -22,8 +22,6 @@ class OsirisTransform(Transform):
     def apply(self, script: PreScript, job: Job) -> None:
         logger.info("Beginning Osiris transform for job %s...", job.id)
         lines = script.value.splitlines()
-        # MyPY does not believe ColumnElement[JSONB] is indexable, despite JSONB implementing the Indexable mixin
-        # If you get here in the future, try removing the following line and see if it passes with newer mypy.
         for index, line in enumerate(lines):
             if line.startswith("input_runs"):
                 lines[index] = "input_runs = " + (
